@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HVAC Daily Check & Monitoring System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    .data-table th, .data-table td { border: 1px solid #cbd5e1; white-space: nowrap; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-900 mb-2">Konfirmasi</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-sky-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 px-6 py-7 text-white">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-lg overflow-hidden p-1.5">
+            <svg viewBox="0 0 100 110" class="w-full h-full">
+              <polygon points="50,5 12,33 50,48" fill="#991B28"/>
+              <polygon points="50,5 88,33 50,48" fill="#D61F33"/>
+              <polygon points="12,39 50,54 50,66 25,56 25,65 50,75 50,87 25,77 25,86 50,96 50,108 12,93" fill="#332F2E"/>
+              <polygon points="88,39 75,44 75,86 50,96 50,108 88,93" fill="#9B9693"/>
+            </svg>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400 block">Facility & Utility</span>
+            <h1 class="text-xl font-extrabold">HVAC Monitoring</h1>
+          </div>
+        </div>
+        <p class="text-xs text-slate-300 mt-1">Daily Check AHU, Chiller & Monitoring Room Temperature</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Username</label>
+            <input type="text" id="login-username" required placeholder="ADMIN / MANAGER / AHMAD"
+              class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold uppercase focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">PIN</label>
+            <input type="password" id="login-pin" required placeholder="Masukkan PIN"
+              class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold tracking-widest focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 outline-none">
+          </div>
+          <button type="submit" class="w-full py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-sky-600/25 flex items-center justify-center gap-2 transition">
+            <span>Masuk ke Sistem</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+        
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside id="desktop-sidebar" class="hidden md:flex md:flex-col w-64 bg-slate-900 text-white shrink-0 min-h-screen sticky top-0 h-screen">
+      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-lg overflow-hidden p-1.5">
+          <svg viewBox="0 0 100 110" class="w-full h-full">
+            <polygon points="50,5 12,33 50,48" fill="#991B28"/>
+            <polygon points="50,5 88,33 50,48" fill="#D61F33"/>
+            <polygon points="12,39 50,54 50,66 25,56 25,65 50,75 50,87 25,77 25,86 50,96 50,108 12,93" fill="#332F2E"/>
+            <polygon points="88,39 75,44 75,86 50,96 50,108 88,93" fill="#9B9693"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold truncate">HVAC Monitoring</div>
+          <div class="text-[11px] text-slate-400 truncate">Daily Check System</div>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto">
+        <button data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </button>
+        <button data-nav="ahu" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
+          <i data-lucide="fan" class="w-4 h-4"></i>
+          <span>Daily Check AHU</span>
+        </button>
+        <button data-nav="chiller" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
+          <i data-lucide="snowflake" class="w-4 h-4"></i>
+          <span>Daily Check Chiller</span>
+        </button>
+        <button data-nav="roomtemp" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
+          <i data-lucide="thermometer" class="w-4 h-4"></i>
+          <span>Room Temperature</span>
+        </button>
+        <button data-nav="users" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>User Management</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800 space-y-3">
+        <div class="bg-slate-800/80 rounded-xl p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">User Aktif</div>
+          <div id="sidebar-username" class="text-sm font-extrabold truncate">-</div>
+          <span id="sidebar-role-badge" class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-extrabold bg-sky-500/20 text-sky-300">-</span>
+        </div>
+        <button id="logout-btn-desktop" class="w-full py-2.5 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-bold flex items-center justify-center gap-2 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div id="main-wrapper" class="flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Dashboard</h2>
+          <p id="page-subtitle" class="text-[11px] text-slate-500 truncate">Ringkasan monitoring operasional HVAC</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="mobile-role-badge" class="md:hidden px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold uppercase">-</span>
+          <button id="logout-btn-mobile" class="md:hidden p-2 rounded-xl bg-red-50 text-red-600 border border-red-200" title="Keluar">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 max-w-6xl w-full mx-auto space-y-4">
+
+        <!-- ==================== TAB: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-500">Check AHU (Hari Ini)</div>
+              <div id="kpi-ahu" class="text-2xl font-extrabold text-sky-600 mt-1">0</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-500">Check Chiller (Hari Ini)</div>
+              <div id="kpi-chiller" class="text-2xl font-extrabold text-indigo-600 mt-1">0</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-500">Rata-rata Suhu Ruang</div>
+              <div id="kpi-avg-temp" class="text-2xl font-extrabold text-emerald-600 mt-1">-°C</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-500">Status Warning / Alarm</div>
+              <div id="kpi-abnormal" class="text-2xl font-extrabold text-red-600 mt-1">0</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-3">Tren Suhu Ruangan Terakhir (°C)</h3>
+              <div class="h-60"><canvas id="roomTempChart"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-3">Distribusi Status Kondisi</h3>
+              <div class="h-60"><canvas id="statusChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Aktivitas Terbaru</h3>
+            <div class="overflow-x-auto">
+              <table class="data-table w-full text-xs text-center border-collapse">
+                <thead class="bg-slate-100 text-slate-800 font-bold">
+                  <tr>
+                    <th class="px-3 py-2">TANGGAL</th>
+                    <th class="px-3 py-2">JAM</th>
+                    <th class="px-3 py-2">MODUL</th>
+                    <th class="px-3 py-2">UNIT / RUANGAN</th>
+                    <th class="px-3 py-2">STATUS</th>
+                    <th class="px-3 py-2">CHECKER</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-activity-body" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: DAILY CHECK AHU ==================== -->
+        <section id="tab-ahu" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Form Inspeksi Harian AHU</h3>
+                <p class="text-xs text-slate-500">Pilih zona & unit, lalu isi parameter operasional</p>
+              </div>
+              <button type="button" id="ahu-all-good-btn" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="check-check" class="w-4 h-4"></i> Semua GOOD
+              </button>
+            </div>
+
+            <form id="ahu-form" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Zona AHU</label>
+                  <select id="ahu-zone" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+                    <option value="2 D">Zona 2 D</option>
+                    <option value="2 E">Zona 2 E</option>
+                    <option value="2 F">Zona 2 F</option>
+                    <option value="LU">Zona LU</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Unit AHU *</label>
+                  <select id="ahu-unit" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"></select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Temp IN (°C) *</label>
+                  <input type="number" step="0.1" id="ahu-temp-in" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Temp OUT (°C) *</label>
+                  <input type="number" step="0.1" id="ahu-temp-out" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Press IN (bar) *</label>
+                  <input type="number" step="0.01" id="ahu-press-in" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Press OUT (bar) *</label>
+                  <input type="number" step="0.01" id="ahu-press-out" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center">
+                </div>
+              </div>
+
+              <div class="flex gap-3 text-xs font-mono font-bold">
+                <span id="ahu-delta-t" class="px-3 py-1 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200">ΔT: -</span>
+                <span id="ahu-delta-p" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200">ΔP: -</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-1">Voltage (V)</label><input type="number" step="0.1" id="ahu-volt" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-1">Curr R (A)</label><input type="number" step="0.1" id="ahu-r" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-1">Curr S (A)</label><input type="number" step="0.1" id="ahu-s" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-1">Curr T (A)</label><input type="number" step="0.1" id="ahu-t" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-1">Freq (Hz)</label><input type="number" step="0.1" id="ahu-freq" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="ahu-visual-grid"></div>
+
+              <textarea id="ahu-remark" rows="2" placeholder="Remark / Catatan temuan (opsional)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold uppercase"></textarea>
+
+              <button type="submit" class="w-full py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Checklist AHU</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Riwayat Inspeksi AHU</h3>
+              <button type="button" id="export-ahu-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table w-full text-xs text-center border-collapse">
+                <thead class="bg-slate-100 font-bold">
+                  <tr>
+                    <th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">UNIT</th>
+                    <th class="px-2 py-2">T.IN/OUT</th><th class="px-2 py-2">P.IN/OUT</th><th class="px-2 py-2">V / Hz</th>
+                    <th class="px-2 py-2">R/S/T</th><th class="px-2 py-2">VISUAL</th><th class="px-2 py-2">CHECKER</th><th class="px-2 py-2">AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="ahu-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: DAILY CHECK CHILLER ==================== -->
+        <section id="tab-chiller" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Form Inspeksi Harian Chiller</h3>
+            <form id="chiller-form" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Unit Chiller</label>
+                  <select id="chiller-unit" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+                    <option value="CHILLER 01">CIAT D1</option>
+                    <option value="CHILLER 02">YORK D2</option>
+                    <option value="CHILLER 03">TRANE D3</option>
+                    <option value="CHILLER 04">TRANE D4</option>
+                    <option value="CHILLER 05">TRANE D5</option>
+                    <option value="CHILLER 06">TRANE D6</option>
+                    <option value="CHILLER 07">TRANE D7</option>
+                    <option value="CHILLER 08">TRANE D8</option>
+                    <option value="CHILLER 09">YORK E1</option>
+                    <option value="CHILLER 10">TRANE E2</option>
+                    <option value="CHILLER 11">CIAT E3</option>
+                    <option value="CHILLER 12">YORK E4</option>
+                    <option value="CHILLER 13">CIAT E5</option>
+                    <option value="CHILLER 14">TRANE E6</option>
+                    <option value="CHILLER 15">CRARIER E7</option>
+                    <option value="CHILLER 16">DAIKIN F1</option>
+                    <option value="CHILLER 17">DAIKIN F2</option>
+                    <option value="CHILLER 18">DAIKIN F3</option>
+                    <option value="CHILLER 19">DAIKIN F4</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Status Operasi</label>
+                  <select id="chiller-status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+                    <option value="RUNNING">RUNNING</option>
+                    <option value="STANDBY">STANDBY</option>
+                    <option value="TRIP/ALARM">TRIP / ALARM</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">CHWS (°C) *</label><input type="number" step="0.1" id="chiller-chws" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center"></div>
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">CHWR (°C) *</label><input type="number" step="0.1" id="chiller-chwr" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center"></div>
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Evap Press (psi)</label><input type="number" step="0.1" id="chiller-evap" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center"></div>
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Cond Press (psi)</label><input type="number" step="0.1" id="chiller-cond" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-center"></div>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-mono font-bold">
+                <span id="chiller-delta-t" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200">ΔT: -</span>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Voltage (V)</label><input type="number" step="0.1" id="chiller-volt" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Current (A)</label><input type="number" step="0.1" id="chiller-amp" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">% RLA</label><input type="number" step="0.1" id="chiller-rla" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-center"></div>
+              </div>
+              <textarea id="chiller-remark" rows="2" placeholder="Catatan / temuan (opsional)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold uppercase"></textarea>
+              <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Checklist Chiller</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Riwayat Inspeksi Chiller</h3>
+              <button type="button" id="export-chiller-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table w-full text-xs text-center border-collapse">
+                <thead class="bg-slate-100 font-bold">
+                  <tr>
+                    <th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">UNIT</th>
+                    <th class="px-2 py-2">STATUS</th><th class="px-2 py-2">CHWS/CHWR</th><th class="px-2 py-2">EVAP/COND</th>
+                    <th class="px-2 py-2">RLA%</th><th class="px-2 py-2">CHECKER</th><th class="px-2 py-2">AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="chiller-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: MONITORING ROOM TEMPERATURE ==================== -->
+        <section id="tab-roomtemp" class="hidden space-y-4">
+          <!-- Tab Waktu Sampling (PAGI / SORE) -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Waktu Pengambilan Data (Sampling)</h3>
+                <p id="rt-sampling-summary" class="text-xs text-slate-500">Sesi PAGI: 0/15 ruangan sudah diinput hari ini (merah = sudah diinput)</p>
+              </div>
+            </div>
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
+              <button type="button" data-sampling="PAGI" class="rt-sampling-btn px-4 py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-white shadow-sm flex items-center gap-1.5 transition">
+                <i data-lucide="sunrise" class="w-4 h-4"></i><span>PAGI</span>
+              </button>
+              <button type="button" data-sampling="SORE" class="rt-sampling-btn px-4 py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white flex items-center gap-1.5 transition">
+                <i data-lucide="sunset" class="w-4 h-4"></i><span>SORE</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Form Catat Suhu Ruangan -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <i data-lucide="thermometer" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Catat Suhu Ruangan</h3>
+                <p class="text-xs text-slate-500">Deteksi otomatis Normal / Warning / Alarm</p>
+              </div>
+            </div>
+
+            <form id="roomtemp-form" class="space-y-4">
+              <!-- Filter 15 Zonasi Area -->
+              <div class="space-y-1.5">
+                <span class="block text-[11px] font-bold uppercase text-slate-500">Zonasi Area (15 Zona):</span>
+                <div id="rt-zone-filters" class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-zone="ALL" class="rt-zone-btn px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-slate-900 text-white shadow-sm transition">SEMUA</button>
+                  <button type="button" data-zone="Area Keberangkatan D" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Keberangkatan D</button>
+                  <button type="button" data-zone="Area Kedatangan D" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Kedatangan D</button>
+                  <button type="button" data-zone="Ruang Control BHS D" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Ruang Control BHS D</button>
+                  <button type="button" data-zone="Area Fixbridge Garbarata D" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Fixbridge Garbarata D</button>
+                  <button type="button" data-zone="Area Garbarata D" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Garbarata D</button>
+                  <button type="button" data-zone="Area Keberangkatan E" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Keberangkatan E</button>
+                  <button type="button" data-zone="Area Kedatangan E" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Kedatangan E</button>
+                  <button type="button" data-zone="Ruang Control BHS E" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Ruang Control BHS E</button>
+                  <button type="button" data-zone="Area Fixbridge Garbarata E" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Fixbridge Garbarata E</button>
+                  <button type="button" data-zone="Area Garbarata E" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Garbarata E</button>
+                  <button type="button" data-zone="Area Keberangkatan F" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Keberangkatan F</button>
+                  <button type="button" data-zone="Area Kedatangan F" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Kedatangan F</button>
+                  <button type="button" data-zone="Ruang Control BHS F" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Ruang Control BHS F</button>
+                  <button type="button" data-zone="Area Fixbridge Garbarata F" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Fixbridge Garbarata F</button>
+                  <button type="button" data-zone="Area Garbarata F" class="rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Area Garbarata F</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Pilih Ruangan / Area</label>
+                <select id="rt-room-name" required class="w-full px-3.5 py-3 bg-white border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-900 outline-none transition"></select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Suhu (°C) *</label>
+                  <input type="number" step="0.1" id="rt-temp" required placeholder="22.5" class="w-full px-3 py-3 bg-slate-50 border border-slate-300 rounded-xl text-base font-mono font-bold text-center">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-600 mb-1">RH (%) *</label>
+                  <input type="number" step="1" id="rt-rh" required placeholder="55" class="w-full px-3 py-3 bg-slate-50 border border-slate-300 rounded-xl text-base font-mono font-bold text-center">
+                </div>
+              </div>
+
+              <div id="rt-status-preview" class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-bold text-slate-600">
+                Masukkan suhu & RH untuk cek status
+              </div>
+
+              <textarea id="rt-note" rows="2" placeholder="Catatan tambahan (opsional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium"></textarea>
+
+              <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Data Suhu Ruangan</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Riwayat Suhu Ruangan -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Riwayat Monitoring Room Temperature</h3>
+              <button type="button" id="export-room-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table w-full text-xs text-center border-collapse">
+                <thead class="bg-slate-100 font-bold">
+                  <tr>
+                    <th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">SAMPLING</th>
+                    <th class="px-2 py-2">ZONA</th><th class="px-2 py-2">RUANGAN</th><th class="px-2 py-2">SUHU (°C)</th>
+                    <th class="px-2 py-2">RH (%)</th><th class="px-2 py-2">STATUS</th><th class="px-2 py-2">CHECKER</th><th class="px-2 py-2">AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="room-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: USER MANAGEMENT (ADMIN ONLY) ==================== -->
+        <section id="tab-users" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Manajemen User (Admin Only)</h3>
+            <form id="user-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <input type="text" id="new-user-name" required placeholder="USERNAME" class="px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase">
+              <input type="text" id="new-user-pin" required placeholder="PIN (4-8 digit)" class="px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold">
+              <select id="new-user-role" class="px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold">
+                <option value="CHECKER">CHECKER</option>
+                <option value="MANAGER">MANAGER</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+              <button type="submit" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-extrabold">Tambah User</button>
+            </form>
+            <div id="user-list-container" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Google Sheets Webhook URL (Opsional)</h3>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="url" id="webhook-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono">
+              <button type="button" id="save-webhook-btn" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold">Simpan URL</button>
+              <button type="button" id="test-webhook-btn" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-extrabold">Tes Koneksi</button>
+            </div>
+            <p class="text-[11px] text-slate-500">Setelah klik <strong>Simpan URL</strong>, klik <strong>Tes Koneksi</strong> untuk memastikan Web App aktif. Tab <code>AHU</code>, <code>CHILLER</code>, dan <code>ROOM_TEMP</code> akan dibuat otomatis saat data pertama kali dikirim.</p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-300 border-t border-slate-800 z-30 safe-bottom">
+      <div id="mobile-nav-grid" class="grid grid-cols-5">
+        <button data-nav="dashboard" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Dash</span>
+        </button>
+        <button data-nav="ahu" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+          <i data-lucide="fan" class="w-5 h-5"></i><span>AHU</span>
+        </button>
+        <button data-nav="chiller" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+          <i data-lucide="snowflake" class="w-5 h-5"></i><span>Chiller</span>
+        </button>
+        <button data-nav="roomtemp" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+          <i data-lucide="thermometer" class="w-5 h-5"></i><span>Temp</span>
+        </button>
+        <button data-nav="users" class="mobile-nav-btn py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+          <i data-lucide="users" class="w-5 h-5"></i><span>Users</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    // ==================== CONFIG & STATE ====================
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    const DEFAULT_USERS = [
+      { id: 'u1', name: 'ADMIN', pin: 'SPTN30', role: 'ADMIN' },
+      { id: 'u2', name: 'ALDI KURNIAWAN', pin: '2008', role: 'ADMIN' },
+      { id: 'u3', name: 'WAHYU KIBAR', pin: '2090', role: 'ADMIN' },
+      { id: 'u4', name: 'ACHMAD ARIFIN', pin: '2058', role: 'ADMIN' },
+      { id: 'u5', name: 'HERYANA', pin: '1083', role: 'MANAGER' },
+      { id: 'u6', name: 'OWNER', pin: '4444', role: 'MANAGER' },
+      { id: 'u7', name: 'MOKHAMAD RAENALDI ', pin: '2096', role: 'MANAGER' },
+      { id: 'u8', name: 'MUROTTAL MUHAMMAD ', pin: '2111', role: 'MANAGER' },
+      { id: 'u9', name: 'DANNY NUR W', pin: '3016', role: 'MANAGER' },
+      { id: 'u10', name: 'DULHADI', pin: '2003', role: 'MANAGER' },
+      { id: 'u11', name: 'DANIL SUHENDRA', pin: '2016', role: 'MANAGER' },
+      { id: 'u12', name: 'KELVIN PRANAJAYA ', pin: '2052', role: 'CHECKER' },
+      { id: 'u13', name: 'MULYA', pin: '2082', role: 'CHECKER' },
+      { id: 'u14', name: 'ARDINO WIDIANTORO', pin: '2084', role: 'CHECKER' },
+      { id: 'u15', name: 'BOY VATUROZI ', pin: '2097', role: 'CHECKER' },
+      { id: 'u16', name: 'WITO', pin: '2010', role: 'CHECKER' },
+      { id: 'u17', name: 'DERY', pin: '2073', role: 'CHECKER' },
+      { id: 'u18', name: 'RAHEL G', pin: '1063', role: 'CHECKER' },
+      { id: 'u19', name: 'SUHERMAN', pin: '2050', role: 'CHECKER' },
+      { id: 'u20', name: 'M. NURDIN', pin: '2007', role: 'CHECKER' },
+      { id: 'u21', name: 'FANGREST', pin: '1061', role: 'CHECKER' },
+      { id: 'u22', name: 'ISMAIL ABDUSSALAM ', pin: '2103', role: 'CHECKER' },
+      { id: 'u23', name: 'FRANSISCO JULIUS M ', pin: '2110', role: 'CHECKER' },
+      { id: 'u24', name: 'FUAD. Z', pin: '2004', role: 'CHECKER' },
+      { id: 'u25', name: 'IIK SETIAWAN', pin: '2014', role: 'CHECKER' },
+      { id: 'u26', name: 'FAQIH IBNU L ', pin: '1048', role: 'CHECKER' },
+      { id: 'u27', name: 'DEDY SAPUTRA ', pin: '1068', role: 'CHECKER' },
+      { id: 'u28', name: 'RIFKY ARDIAN GUNAWAN ', pin: '2108', role: 'CHECKER' },
+      { id: 'u29', name: 'MARDIAN', pin: '2017', role: 'CHECKER' },
+      { id: 'u30', name: 'AMINUL YUSUP ARDI', pin: '2099', role: 'CHECKER' },
+      { id: 'u31', name: 'AZIS SEPTIANSYAH ', pin: '2101', role: 'CHECKER' },
+      { id: 'u32', name: 'FIRLY ISMAIL ', pin: '2106', role: 'CHECKER' },
+      { id: 'u33', name: 'DEDI SETIADI', pin: '2034', role: 'CHECKER' },
+      { id: 'u34', name: 'M.AKIM', pin: '2059', role: 'CHECKER' },
+      { id: 'u35', name: 'MAPIASE', pin: '2039', role: 'CHECKER' },
+      { id: 'u36', name: 'M RIFKI NOVAL', pin: '2057', role: 'CHECKER' },
+      { id: 'u37', name: 'AGUS SETIAWAN', pin: '406', role: 'CHECKER' },
+      { id: 'u38', name: 'NUROKHMAN', pin: '1507', role: 'CHECKER' },
+      { id: 'u39', name: 'IQBAL FEBRIANSYAH ', pin: '2098', role: 'CHECKER' },
+      { id: 'u40', name: 'PRIYANTONO', pin: '2104', role: 'CHECKER' },
+      { id: 'u41', name: 'MARYANTO ', pin: '2107', role: 'CHECKER' },
+      { id: 'u42', name: 'ALVIN NURKHOLIK', pin: '2075', role: 'CHECKER' },
+      { id: 'u43', name: 'ACENG HERMAWAN', pin: '2051', role: 'CHECKER' },
+      { id: 'u44', name: 'IWAN GUNAWAN', pin: '2072', role: 'CHECKER' },
+      { id: 'u45', name: 'NUH  IQBAL ARIZKI ', pin: '2102', role: 'CHECKER' },
+      { id: 'u46', name: 'MERINDRA AJI', pin: '2056', role: 'CHECKER' },
+      { id: 'u47', name: 'LUTFI . H', pin: '2069', role: 'CHECKER' },
+      { id: 'u48', name: 'DEDI SURYANTO', pin: '2091', role: 'CHECKER' },
+      { id: 'u49', name: 'ANJAR ADI S', pin: '2063', role: 'CHECKER' },
+      { id: 'u50', name: 'HIKMAN FEBRIYO ', pin: '2104', role: 'CHECKER' },
+      { id: 'u51', name: 'M. RIDONI', pin: '2077', role: 'CHECKER' },
+      { id: 'u52', name: 'DHONI DWI', pin: '2070', role: 'CHECKER' },
+      { id: 'u53', name: 'FARID NOVAL H', pin: '2092', role: 'CHECKER' },
+      { id: 'u54', name: 'KIKI ZULKIFLI ', pin: '2100', role: 'CHECKER' }
+    ];
+
+    const AHU_UNITS = [
+      {name: 'FA 01D', zone: '2 D'}, {name: 'FA 02D', zone: '2 D'}, {name: 'RA 01D', zone: '2 D'},
+      {name: 'RA 02D', zone: '2 D'}, {name: 'RA 03D', zone: '2 D'}, {name: 'RA 04D', zone: '2 D'},
+      {name: 'RA 05D', zone: '2 D'}, {name: 'RA 06D', zone: '2 D'}, {name: 'RA 07D', zone: '2 D'},
+      {name: 'RA 08D', zone: '2 D'}, {name: 'RA 09D', zone: '2 D'}, {name: 'RA 10D', zone: '2 D'},
+      {name: 'RA 11D', zone: '2 D'}, {name: 'RA 12D', zone: '2 D'}, {name: 'RA 13D', zone: '2 D'},
+      {name: 'RA 14D', zone: '2 D'}, {name: 'RA 15D', zone: '2 D'}, {name: 'RA 16D', zone: '2 D'},
+      {name: 'RA 17D', zone: '2 D'}, {name: 'RA 18D', zone: '2 D'}, {name: 'RA 19D', zone: '2 D'},
+      {name: 'RA 20D', zone: '2 D'}, {name: 'RA 21D', zone: '2 D'}, {name: 'RA 22D', zone: '2 D'},
+      {name: 'RA 23D', zone: '2 D'}, {name: 'RA 24D', zone: '2 D'}, {name: 'RA 25D', zone: '2 D'},
+      {name: 'CCTV CIC 2D', zone: '2 D'}, {name: 'TKI 2DA', zone: '2 D'}, {name: 'TKI 2DB', zone: '2 D'},
+      {name: 'FA 01E', zone: '2 E'}, {name: 'FA 02E', zone: '2 E'}, {name: 'RA 01E', zone: '2 E'},
+      {name: 'RA 02E', zone: '2 E'}, {name: 'RA 03E', zone: '2 E'}, {name: 'RA 04E', zone: '2 E'},
+      {name: 'RA 05E', zone: '2 E'}, {name: 'RA 06E', zone: '2 E'}, {name: 'RA 07E', zone: '2 E'},
+      {name: 'RA 08E', zone: '2 E'}, {name: 'RA 09E', zone: '2 E'}, {name: 'RA 10E', zone: '2 E'},
+      {name: 'RA 11E', zone: '2 E'}, {name: 'RA 12E', zone: '2 E'}, {name: 'RA 13E', zone: '2 E'},
+      {name: 'RA 14E', zone: '2 E'}, {name: 'RA 15E', zone: '2 E'}, {name: 'RA 16E', zone: '2 E'},
+      {name: 'RA 17E', zone: '2 E'}, {name: 'RA 18E', zone: '2 E'}, {name: 'RA 19E', zone: '2 E'},
+      {name: 'RA 20E', zone: '2 E'}, {name: 'RA 21E', zone: '2 E'}, {name: 'RA 22E', zone: '2 E'},
+      {name: 'RA 23E', zone: '2 E'}, {name: 'RA 24E', zone: '2 E'}, {name: 'RA 25E', zone: '2 E'},
+      {name: 'RA 26E', zone: '2 E'}, {name: 'RA 27E', zone: '2 E'}, {name: 'CCTV CIC 2E', zone: '2 E'},
+      {name: 'DUNHUMBUS 1E', zone: '2 E'}, {name: 'DUNHUMBUS 2E', zone: '2 E'}, {name: 'DUNHUMBUS 3E', zone: '2 E'},
+      {name: 'DUNHUMBUS 4E', zone: '2 E'}, {name: 'CCTV CIC 2F', zone: '2 F'}, {name: 'DUNHUMBUS 1F', zone: '2 F'},
+      {name: 'DUNHUMBUS 2F', zone: '2 F'}, {name: 'DUNHUMBUS 3F', zone: '2 F'}, {name: 'DUNHUMBUS 4F', zone: '2 F'},
+      {name: 'FA 01FA', zone: '2 F'}, {name: 'FA 02FA', zone: '2 F'}, {name: 'FA 02FB', zone: '2 F'},
+      {name: 'RA 03FA', zone: '2 F'}, {name: 'RA 03FB', zone: '2 F'}, {name: 'RA 04FA', zone: '2 F'},
+      {name: 'RA 04FB', zone: '2 F'}, {name: 'RA 05FA', zone: '2 F'}, {name: 'RA 05FB', zone: '2 F'},
+      {name: 'RA 06FA', zone: '2 F'}, {name: 'RA 06FB', zone: '2 F'}, {name: 'RA 07FA', zone: '2 F'},
+      {name: 'RA 07FB', zone: '2 F'}, {name: 'RA 08F', zone: '2 F'}, {name: 'RA 09F', zone: '2 F'},
+      {name: 'RA 10F', zone: '2 F'}, {name: 'RA 11F', zone: '2 F'}, {name: 'RA 12F', zone: '2 F'},
+      {name: 'RA 13F', zone: '2 F'}, {name: 'RA 14F', zone: '2 F'}, {name: 'RA 15F', zone: '2 F'},
+      {name: 'FA 01F', zone: '2 F'}, {name: 'RA 16F', zone: '2 F'}, {name: 'FA 02F', zone: '2 F'},
+      {name: 'RA 17F', zone: '2 F'}, {name: 'RA 18F', zone: '2 F'}, {name: 'RA 19F', zone: '2 F'},
+      {name: 'RA 20F', zone: '2 F'}, {name: 'RA 21F', zone: '2 F'}, {name: 'RA 22F', zone: '2 F'},
+      {name: 'RA 23F', zone: '2 F'}, {name: 'RA 24F', zone: '2 F'}, {name: 'RA 25F', zone: '2 F'},
+      {name: 'RA 15F1', zone: 'LU'}, {name: 'RA 15F2', zone: 'LU'}, {name: 'RA 15F3', zone: 'LU'},
+      {name: 'RA 19F', zone: 'LU'}, {name: 'RA 23&24F', zone: 'LU'}, {name: 'RA 16F', zone: 'LU'},
+      {name: 'RA 17F1', zone: 'LU'}, {name: 'RA 17F2', zone: 'LU'}, {name: 'RA 22F', zone: 'LU'},
+      {name: 'RA 20F1', zone: 'LU'}, {name: 'RA 20F2', zone: 'LU'}, {name: 'RA 26F1', zone: 'LU'},
+      {name: 'RA 14F', zone: 'LU'}, {name: 'RA 18F', zone: 'LU'}, {name: 'RA 21F1', zone: 'LU'},
+      {name: 'RA 21F2', zone: 'LU'}, {name: 'RA 25F', zone: 'LU'}, {name: 'RA 26F2', zone: 'LU'},
+      {name: 'RA 27F', zone: 'LU'}
+    ];
+
+    const AHU_VISUAL_FIELDS = [
+      { key: 'noise', label: 'Noise' },
+      { key: 'drain', label: 'Drain' },
+      { key: 'coverAhu', label: 'Cover AHU' },
+      { key: 'envHygiene', label: 'Env Hygiene' },
+      { key: 'filter', label: 'Filter' },
+      { key: 'vBelt', label: 'V-belt' },
+      { key: 'damperCond', label: 'Damper Cond.' },
+      { key: 'damperOp', label: 'Damper Op.', options: ['YES', 'NO'] }
+    ];
+
+    const ROOM_CONFIG = {
+      'PUBLIC HALL ATAS GATE 1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL ATAS GATE 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG GAPURA (DOD 70)': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG TRAVEL (DOD 68)': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLLA PUBLIC HALL ATAS D': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLLA TRANSIT ATAS D': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RESEPSIONIS HOTEL KAPSUL': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA PEMERIKSAAN DOKUMEN KKP': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHECK IN HALL GATE 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHECK IN HALL EX IMIGRASI': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TRANSIT ANTARA AS NO. 8 S/D 13': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TRANSIT ANTARA AS NO. 14 S/D 20': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SEBELUM SCP 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SCP 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SETELAH SCP 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS D1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS D2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS D3': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS D4': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS D5': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS D6': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS D7': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D3': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D4': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D5': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D6': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D7': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'HOTEL KAPSUL': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SOTO NIKMAT': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ALFAMART': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ALFA EXPRESS': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ROTI O EX OLEH OLEH': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CANTIK MANIS': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOCULE': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RED & WHITE': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LIM KOK TONG ': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SOLARIA': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DELICUTE OLEH OLEH': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOTUNA': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'POLO': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SENTRA OLEH OLEH': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHEZ CHOUX': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BEARD PAPA\'S': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TOJOYO': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KOPI KENANGAN': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PAPA RICH': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CAMEL AKTIVE': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ROTI UNYIL': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERIPLUS': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'COOKIE BEAR': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'H&B PARFUM COSMETIC': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'FOOD CORNER': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KFC': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SIMPANG RAYA ': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'INDOMARET': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'REFLEKSI': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RINDU MINANG': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BASO LAPANGAN TEMBAK': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DANTE CAFÉ': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PANGERAN MUDO': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BAKMI NAGA': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TWELVE OUNCE COFFE': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BANGI CAFÉ': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'GONTRAN': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LUMBUNG': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'A FUNG': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SOTO KUDUS GARANG ASEM': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BAKSO CAK EKO': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL BAWAH GATE 1': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG PROTOKOL DPD RI (DOP 55)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG ISTIRAHAT AVSEC (DOP 14)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG PT DPP UMROH (DOP 27)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG LOGISTIK (DOP 57)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL BAWAH GATE 2': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BAGGAGE CLAIM ANTARA NO. 1 S/D 4': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA PEMERIKSAAN DOKUMEN KKP': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR BAWAH SEBELUM LINKING F1/F7': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR BAWAH SETELAH LINKING  F1/F7': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TRANSFER DESK BATIK': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLA LINGKING BAWAH D1': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH D1': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH D2': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH D3': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH D4': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH D5': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH D6': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH D7': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D1 RUANG LOGISTIK PT. NARA AVRASI INDONESIA (D1P 07)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D1 RUANG PT. GAPURA (D1P 08)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D1 RUANG STANDBY PT. NARA AVRASI INDONESIA (D1P 06)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D1 RUANG PORTER LION AIR (D1P 04)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D3 RUANG AIR LINE AIC (D3P 22)': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D3 RUANG RAMP HANDLING BATIK (D3P 04) ': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D5 RUANG PT. JAS (D5P 21) ': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D5 RUANG MAINTENANCE AIR LINE BATIK (D5P 04) ': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN D7 RUANG GAPURA (D7P 21) ': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LOST AND FOUND': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR OD PUBLIC': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR KKP': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR STAFF LION': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG UPS P22': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG UPS R3': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG SERVER CKR KANAN': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG SERVER CKR KIRI': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR AIR ASIA': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'FESINDO PENITIPAN BARANG': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TOURIST INFO CENTER': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TITIAN HANDLING': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.1': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.2': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.3': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.4': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.5': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.6': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D1': { zone: 'Area Fixbridge Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D2': { zone: 'Area Fixbridge Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D3': { zone: 'Area Fixbridge Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D4': { zone: 'Area Fixbridge Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D5': { zone: 'Area Fixbridge Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D6': { zone: 'Area Fixbridge Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D7': { zone: 'Area Fixbridge Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D11-2': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D21-2': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D31-2': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D41-2': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D42-1': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D52-2': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D61-2': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'D71-2': { zone: 'Area Garbarata D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL ATAS GATE 3': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL ATAS GATE 4': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHECK IN HALL GATE 3': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHECK IN HALL GATE 4': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TRANSIT ANTARA AS 21 S/D 27': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TRANSIT ANTARA AS 33 S/D 38': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SEBELUM SCP 2': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SCP 2': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SETELAH SCP 2': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA EX CENTRAL IMIGRASI': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS E1': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS E2': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS E3': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS E4': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS E5': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS E6': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS E7': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING E1': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING E2': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING E3': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING E4': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING E5': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING E6': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING E7': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LOUNGE BLUESKY': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLLA TRANSIT E': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLLA CENTRAL CORRIDOR BAWAH E': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'STARBUCKS': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ROTI BOY': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'FAMILY MART': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BON BON VOYAGE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'EXCELSO ': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AMING COFFEE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RAVELORA': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SOP SAPI BETAWI': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TANA JAVA': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SUBWAY': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DELI RESTO COFFE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ANGKER': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PEZZO': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MINISOO': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'I PORT SHOP OLE OLE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TEAHOUSE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERIPLUS': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DE COFFE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CIRCLE K': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ARNOLD PALMER': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SENTRA OLEH OLEH': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ADVNTR': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'A&W': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KENARI': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SOTO NIKMAT': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'POLO': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LAWSON': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'THE COFFE BEAN': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'YOLAZ CAKE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'INDOMARET': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MASSAGE AND CAFFEE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SIMPANG RAYA ': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MM JUICE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DMC COFFE': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MIE BANDUNG KEJAKSAAN': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DAPUR WONG': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LOUNGE BATIK AIR': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BELINDA BAKERY': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG STBY PKPPK': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BABE TITO': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DELI GRAB AND GO': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHEZ CHOUX': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PAPI MART': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'OLEH OLEH NUSA KENANGAN': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BANK BCA': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BANK MANDIRI': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR OD TERMINAL': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR INFO': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR IMIGRASI': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR PSC': { zone: 'Area Keberangkatan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL BAWAH GATE 3': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL BAWAH GATE 4': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BAGGAGE CLAIM ANTARA NO. 5 S/D 7': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BAGGAGE CLAIM ANTARA NO. 8 S/D 10': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA PEMERIKSAAN DOKUMEN KKP': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR BAWAH SEBELUM LINKING F1/F7': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR BAWAH SETELAH LINKING  F1/F7': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH E1': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH E2': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH E3': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH E4': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH E5': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH E6': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH E7': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E1 RUANG LOGISTIK LION AIR LINE (E1P 21)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E1 RUANG STANDBY PT. NARA AVRASI INDONESIA (E1P 01)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E2 RUANG MAINTENANCE AIR ASIA (E2P 04)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E3 RUANG LOGISTIK LION AIR (E3P 21)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E3 RUANG STANDBY PT. NARA AVRASI INDONESIA (E3P 01)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E3 RUANG MAINTENANCE LION AIR (E3P 04)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E3 RUANG MAINTENANCE LION AIR (E3P 11)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E5 RUANG MAINTENANCE AIR ASIA (E5P 21)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E5 RUANG MAINTENANCE AIR ASIA (E5P 03)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E6 RUANG PT. APP (E6P 04)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E7 RUANG AMC (E7P 21)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E7 RUANG GAPURA (E7P 02)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E7 RUANG AMC (E7P 01)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E7 RUANG AMC (E7P 04)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN E7 RUANG AMC (E7P 03)': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'TRANSFER DESK LION': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLA CKR BAWAH E': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'INDOMARET': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LOST AND FOUND': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LOCKER PENITIPAN BARANG': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR KKP': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR STATION MANAGER LION': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG UPS R5': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG UPS P23': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG SERVER CKR KANAN': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG SERVER CKR KIRI': { zone: 'Area Kedatangan E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 2.1': { zone: 'Ruang Control BHS E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 2.2': { zone: 'Ruang Control BHS E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 2.3': { zone: 'Ruang Control BHS E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E1': { zone: 'Area Fixbridge Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E2': { zone: 'Area Fixbridge Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E3': { zone: 'Area Fixbridge Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E4': { zone: 'Area Fixbridge Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E5': { zone: 'Area Fixbridge Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E6': { zone: 'Area Fixbridge Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E7': { zone: 'Area Fixbridge Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E11-2': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E21-2': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E31-2': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E41-1': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E42-1': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E52-1': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E61-2': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'E71-2': { zone: 'Area Garbarata E', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL ATAS GATE 5': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL ATAS GATE 6': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CIRCLE K': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AIRPORT DIGITAL LOUNGE': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BANK BNI': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG PROTOKOL DPD RI (F9P 57)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG STANDBY T ELBAN': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG STANDBY LISTRIK': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG UPS LISTRIK (F9P 50)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG UPS LISTRIK (F9P 51)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG AMAC SITA (F9P 54)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG ELECTRO ROOM (F9P 40)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG SERVER IMIGRASI (F9P 38)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG PROTOKOL DPD RI (F9P 17)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG TIS (F9P 20)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG TIS (F9P 21)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG TIS (F9P 22)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG BAIS (F9P 15)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG BAIS (F9P 16)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG STANDBY MEKANIK ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 1 RUANG STANDBY X-RAY ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG SELASAR/ SECURITY ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG OIC ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG MEETING BIMA ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG SENIOR MANAGER  ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG DIGITAL SERVICE (F9D 68)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG DIGITAL SERVICE (F9D 54)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 2 RUANG MANAGER FACILITY': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 3 RUANG GYM ( F9T 55)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 3 RUANG TOC (F9T 20)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 3 RUANG TROLLY (F9T 15)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 3 RUANG TROLLY (F9T 16)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 3 RUANG TROLLY (F9T 17)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 3 RUANG MUSHOLLA (F9T 42)': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN  LT 3 RUANG AIR ASIA': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHECK IN HALL GATE 5': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SCP 2': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR ATAS SETELAH SCP 2': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS F1': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS F2': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS F3': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS F4': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS F5': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS F6': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING ATAS F7': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING F1': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING F2': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING F3': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING F4': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING F5': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING F6': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING F7': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SAPHIRE LOUNGE': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BASO AFUNG': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'IMPERIAL KITCHEN DIMSUM': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DUTY FREE': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PLAZA BALI': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'THE COFFE BEAN': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'REFLEXOLOGY': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MM JUICE': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'FAMI CAFÉ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'FORE': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOOST': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'POLO': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'STARBUCKS': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'SUBWAY': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'FOOD TERMINAL ': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERIPLUS': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KOPI KENANGAN': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'JAVA WORLD': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DAPUR NONE TINI': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MONEY CHANGER': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KEDAI DJAKARTA': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ANGKER': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'INDOMARET POINT': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'JOOMBA JUICE': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CONNECTING F1-F2': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CONNECTING F2-F3': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CONNECTING F3-F4': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CONNECTING F5-F4': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CONNECTING F6-F5': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CONNECTING F7-F6': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLLA CHECK IN F': { zone: 'Area Keberangkatan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR BAWAH SEBELUM LINKING F1/F7': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CKR BAWAH SETELAH LINKING  F1/F7': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PERKANTORAN F6 RUANG PT. JAS': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH F1': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH F2': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH F3': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH F4': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH F5': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH F6': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LINKING BAWAH F7': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BAGGAGE CLAIM ANTARA NO. 11 S/D 14': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA COUNTER IMIGRASI': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR IMIGRASI': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KANTOR BEA CUKAI': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA XRAY BEACUKAI': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL BAWAH GATE 5': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG UPS R10': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG UPS P24': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG SERVER CKR KANAN': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'RUANG SERVER CKR KIRI': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'DATA CELLULER': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'ROTI O': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KORNER': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'KING CELLULER': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'INDOMARET POINT': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'LOST AND FOUND': { zone: 'Area Kedatangan F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 2.4': { zone: 'Ruang Control BHS F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 2.5': { zone: 'Ruang Control BHS F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 2.6': { zone: 'Ruang Control BHS F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F1': { zone: 'Area Fixbridge Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F2': { zone: 'Area Fixbridge Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F3': { zone: 'Area Fixbridge Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F4': { zone: 'Area Fixbridge Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F5': { zone: 'Area Fixbridge Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F6': { zone: 'Area Fixbridge Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F7': { zone: 'Area Fixbridge Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F11-2': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F21-2': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F31-2': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F41-1': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F42-2': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F51-2': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F61-1': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F61-2': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'F71': { zone: 'Area Garbarata F', min: 18, max: 24, rhMin: 40, rhMax: 65 }
+    };
+
+    const ROLE_ALLOWED_TABS = {
+      ADMIN: ['dashboard', 'ahu', 'chiller', 'roomtemp', 'users'],
+      MANAGER: ['dashboard'],
+      CHECKER: ['ahu', 'chiller', 'roomtemp']
+    };
+
+    let users = loadJSON('hvac_users', DEFAULT_USERS);
+    let ahuLogs = loadJSON('hvac_ahu_logs', []);
+    let chillerLogs = loadJSON('hvac_chiller_logs', []);
+    let roomLogs = loadJSON('hvac_room_logs', []);
+    let currentSession = loadJSON('hvac_session', null);
+    let webhookUrl = localStorage.getItem('hvac_webhook_url') || '';
+    let activeTab = 'dashboard';
+    let activeRoomSampling = 'PAGI';
+    let activeRoomZone = 'ALL';
+    let roomTempChart = null;
+    let statusChart = null;
+
+    // ==================== HELPERS ====================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const cls = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-900 text-white'
+      }[type] || 'bg-slate-900 text-white';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs font-bold text-center ${cls}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function showConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const close = (val) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          resolve(val);
+        };
+        document.getElementById('confirm-ok-btn').onclick = () => close(true);
+        document.getElementById('confirm-cancel-btn').onclick = () => close(false);
+      });
+    }
+
+    function exportCSV(filename, headers, rows) {
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`File ${filename} diunduh`, 'success');
+    }
+
+    async function pushToWebhook(moduleName, payload) {
+      if (!webhookUrl) return;
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ module: moduleName, ...payload })
+        });
+      } catch (e) {
+        console.warn('Webhook error:', e);
+      }
+    }
+
+    // ==================== AUTH & RBAC ====================
+    function applyRoleUI() {
+      if (!currentSession) return;
+      const role = currentSession.role;
+      const allowed = ROLE_ALLOWED_TABS[role] || [];
+
+      document.getElementById('sidebar-username').textContent = currentSession.name;
+      document.getElementById('sidebar-role-badge').textContent = role;
+      document.getElementById('mobile-role-badge').textContent = role;
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const show = allowed.includes(btn.dataset.nav);
+        btn.classList.toggle('hidden', !show);
+      });
+
+      const mobileNav = document.getElementById('mobile-nav');
+      const mobileGrid = document.getElementById('mobile-nav-grid');
+      const mainWrapper = document.getElementById('main-wrapper');
+
+      if (role === 'MANAGER') {
+        mobileNav.classList.add('hidden');
+        mainWrapper.classList.remove('pb-20');
+      } else {
+        mobileNav.classList.remove('hidden');
+        mainWrapper.classList.add('pb-20');
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          const show = allowed.includes(btn.dataset.nav);
+          btn.classList.toggle('hidden', !show);
+        });
+        mobileGrid.className = role === 'CHECKER' ? 'grid grid-cols-3' : 'grid grid-cols-5';
+      }
+    }
+
+    function navigateTo(tab) {
+      if (!currentSession) return;
+      const allowed = ROLE_ALLOWED_TABS[currentSession.role] || [];
+      if (!allowed.includes(tab)) {
+        tab = allowed[0];
+      }
+      activeTab = tab;
+
+      const meta = {
+        dashboard: ['Dashboard', 'Ringkasan operasional & tren suhu ruangan'],
+        ahu: ['Daily Check AHU', 'Form inspeksi harian Air Handling Unit'],
+        chiller: ['Daily Check Chiller', 'Form inspeksi harian unit Chiller'],
+        roomtemp: ['Monitoring Room Temperature', 'Pencatatan suhu & kelembapan ruangan per sesi'],
+        users: ['User Management', 'Kelola akun pengguna & integrasi webhook']
+      };
+      document.getElementById('page-title').textContent = meta[tab][0];
+      document.getElementById('page-subtitle').textContent = meta[tab][1];
+
+      ['dashboard', 'ahu', 'chiller', 'roomtemp', 'users'].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === tab;
+        btn.className = btn.classList.contains('hidden')
+          ? 'nav-btn hidden w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition'
+          : `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition ${active ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:bg-slate-800'}`;
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === tab;
+        btn.classList.toggle('text-sky-400', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'roomtemp') { renderRoomSelectOptions(); updateRoomLivePreview(); }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('login-username').value.trim().toUpperCase();
+      const pin = document.getElementById('login-pin').value.trim();
+      const found = users.find((u) => u.name.toUpperCase() === name && String(u.pin) === pin);
+      if (!found) {
+        showToast('Username atau PIN salah!', 'error');
+        return;
+      }
+      currentSession = { name: found.name, role: found.role };
+      localStorage.setItem('hvac_session', JSON.stringify(currentSession));
+      document.getElementById('login-pin').value = '';
+      enterApp();
+      showToast(`Selamat datang, ${found.name} (${found.role})`, 'success');
+    });
+
+    async function doLogout() {
+      const ok = await showConfirm('Keluar', 'Yakin ingin keluar dari sesi saat ini?');
+      if (!ok) return;
+      currentSession = null;
+      localStorage.removeItem('hvac_session');
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+    document.getElementById('logout-btn-desktop').addEventListener('click', doLogout);
+    document.getElementById('logout-btn-mobile').addEventListener('click', doLogout);
+
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
+    });
+
+    function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      applyRoleUI();
+      renderAll();
+      const defaultTab = ROLE_ALLOWED_TABS[currentSession.role][0];
+      navigateTo(defaultTab);
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboard() {
+      const today = new Date().toLocaleDateString('id-ID');
+      const ahuToday = ahuLogs.filter((l) => l.date === today).length;
+      const chillerToday = chillerLogs.filter((l) => l.date === today).length;
+      const avgTemp = roomLogs.length ? (roomLogs.reduce((s, r) => s + Number(r.temp), 0) / roomLogs.length).toFixed(1) : '-';
+      const abnormal = roomLogs.filter((r) => r.status !== 'NORMAL').length;
+
+      document.getElementById('kpi-ahu').textContent = ahuToday;
+      document.getElementById('kpi-chiller').textContent = chillerToday;
+      document.getElementById('kpi-avg-temp').textContent = avgTemp === '-' ? '-°C' : `${avgTemp}°C`;
+      document.getElementById('kpi-abnormal').textContent = abnormal;
+
+      // Recent Activity
+      const merged = [
+        ...ahuLogs.map((l) => ({ date: l.date, time: l.time, mod: 'AHU', unit: l.unit, status: l.visualOk ? 'GOOD' : 'CHECK', checker: l.checker, ts: l.ts || 0 })),
+        ...chillerLogs.map((l) => ({ date: l.date, time: l.time, mod: 'CHILLER', unit: l.unit, status: l.status, checker: l.checker, ts: l.ts || 0 })),
+        ...roomLogs.map((l) => ({ date: l.date, time: l.time, mod: 'ROOM TEMP', unit: `${l.room} (${l.sampling})`, status: l.status, checker: l.checker, ts: l.ts || 0 }))
+      ].sort((a, b) => b.ts - a.ts).slice(0, 10);
+
+      document.getElementById('recent-activity-body').innerHTML = merged.length
+        ? merged.map((m) => `<tr><td class="px-2 py-2 font-mono">${m.date}</td><td class="px-2 py-2 font-mono">${m.time}</td><td class="px-2 py-2 font-bold">${m.mod}</td><td class="px-2 py-2 font-semibold">${m.unit}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.status === 'NORMAL' || m.status === 'GOOD' || m.status === 'RUNNING' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${m.status}</span></td><td class="px-2 py-2">${m.checker}</td></tr>`).join('')
+        : '<tr><td colspan="6" class="py-6 text-slate-400">Belum ada aktivitas hari ini.</td></tr>';
+
+      // Charts
+      const ctx1 = document.getElementById('roomTempChart').getContext('2d');
+      if (roomTempChart) roomTempChart.destroy();
+      const lastRooms = [...roomLogs].slice(0, 10).reverse();
+      roomTempChart = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: lastRooms.map((r) => `${r.room.slice(0, 12)} (${r.time})`),
+          datasets: [{ label: 'Suhu (°C)', data: lastRooms.map((r) => r.temp), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.12)', fill: true, tension: 0.35 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      const ctx2 = document.getElementById('statusChart').getContext('2d');
+      if (statusChart) statusChart.destroy();
+      const normalCnt = roomLogs.filter((r) => r.status === 'NORMAL').length;
+      const warnCnt = roomLogs.filter((r) => r.status === 'WARNING').length;
+      const alarmCnt = roomLogs.filter((r) => r.status === 'ALARM').length;
+      statusChart = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['NORMAL', 'WARNING', 'ALARM'],
+          datasets: [{ data: [normalCnt || 1, warnCnt, alarmCnt], backgroundColor: ['#10b981', '#f59e0b', '#ef4444'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // ==================== AHU ====================
+    function renderAhuVisualGrid() {
+      const grid = document.getElementById('ahu-visual-grid');
+      grid.innerHTML = AHU_VISUAL_FIELDS.map((f) => {
+        const opts = f.options || ['GOOD', 'LESS', 'BAD'];
+        return `<div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-slate-700">${f.label}</span>
+          <select data-ahu-vis="${f.key}" class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-[11px] font-bold">
+            ${opts.map((o) => `<option value="${o}">${o}</option>`).join('')}
+          </select>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAhuUnitOptions() {
+      const z = document.getElementById('ahu-zone').value;
+      const sel = document.getElementById('ahu-unit');
+      sel.innerHTML = AHU_UNITS.filter((u) => u.zone === z).map((u) => `<option value="${u.name}">${u.name}</option>`).join('');
+    }
+    document.getElementById('ahu-zone').addEventListener('change', renderAhuUnitOptions);
+
+    document.getElementById('ahu-all-good-btn').addEventListener('click', () => {
+      document.querySelectorAll('[data-ahu-vis]').forEach((s) => {
+        s.value = s.dataset.ahuVis === 'damperOp' ? 'YES' : 'GOOD';
+      });
+      showToast('Semua visual check diset GOOD / YES', 'success');
+    });
+
+    function calcAhuDelta() {
+      const ti = parseFloat(document.getElementById('ahu-temp-in').value);
+      const to = parseFloat(document.getElementById('ahu-temp-out').value);
+      document.getElementById('ahu-delta-t').textContent = (!isNaN(ti) && !isNaN(to)) ? `ΔT: ${Math.abs(to - ti).toFixed(1)}°C` : 'ΔT: -';
+      const pi = parseFloat(document.getElementById('ahu-press-in').value);
+      const po = parseFloat(document.getElementById('ahu-press-out').value);
+      document.getElementById('ahu-delta-p').textContent = (!isNaN(pi) && !isNaN(po)) ? `ΔP: ${Math.abs(po - pi).toFixed(2)} bar` : 'ΔP: -';
+    }
+    ['ahu-temp-in', 'ahu-temp-out', 'ahu-press-in', 'ahu-press-out'].forEach((id) => document.getElementById(id).addEventListener('input', calcAhuDelta));
+
+    document.getElementById('ahu-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const now = new Date();
+      const visual = {};
+      let visualOk = true;
+      document.querySelectorAll('[data-ahu-vis]').forEach((s) => {
+        visual[s.dataset.ahuVis] = s.value;
+        if (s.value === 'BAD' || s.value === 'NO') visualOk = false;
+      });
+      const rec = {
+        id: 'ahu_' + Date.now(),
+        ts: now.getTime(),
+        date: now.toLocaleDateString('id-ID'),
+        time: now.toTimeString().slice(0, 5),
+        zone: document.getElementById('ahu-zone').value,
+        unit: document.getElementById('ahu-unit').value,
+        tempIn: document.getElementById('ahu-temp-in').value,
+        tempOut: document.getElementById('ahu-temp-out').value,
+        pressIn: document.getElementById('ahu-press-in').value,
+        pressOut: document.getElementById('ahu-press-out').value,
+        volt: document.getElementById('ahu-volt').value,
+        freq: document.getElementById('ahu-freq').value,
+        r: document.getElementById('ahu-r').value,
+        s: document.getElementById('ahu-s').value,
+        t: document.getElementById('ahu-t').value,
+        visual,
+        visualOk,
+        remark: document.getElementById('ahu-remark').value.trim().toUpperCase(),
+        checker: currentSession.name
+      };
+      ahuLogs.unshift(rec);
+      localStorage.setItem('hvac_ahu_logs', JSON.stringify(ahuLogs));
+      await pushToWebhook('AHU', rec);
+      e.target.reset();
+      calcAhuDelta();
+      renderAhuHistory();
+      showToast(`Checklist AHU ${rec.unit} tersimpan!`, 'success');
+    });
+
+    function renderAhuHistory() {
+      const body = document.getElementById('ahu-history-body');
+      body.innerHTML = ahuLogs.length
+        ? ahuLogs.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.unit}</td><td class="px-2 py-2 font-mono">${l.tempIn}/${l.tempOut}</td><td class="px-2 py-2 font-mono">${l.pressIn}/${l.pressOut}</td><td class="px-2 py-2 font-mono">${l.volt}V/${l.freq}Hz</td><td class="px-2 py-2 font-mono">${l.r}/${l.s}/${l.t}</td><td class="px-2 py-2 font-bold ${l.visualOk ? 'text-emerald-600' : 'text-red-600'}">${l.visualOk ? 'GOOD' : 'CHECK'}</td><td class="px-2 py-2">${l.checker}</td><td class="px-2 py-2"><button onclick="deleteAhu('${l.id}')" class="text-red-600 font-bold text-[10px]">Hapus</button></td></tr>`).join('')
+        : '<tr><td colspan="10" class="py-6 text-slate-400">Belum ada data AHU.</td></tr>';
+    }
+    window.deleteAhu = async (id) => {
+      if (!(await showConfirm('Hapus Data AHU', 'Yakin hapus baris ini?'))) return;
+      ahuLogs = ahuLogs.filter((l) => l.id !== id);
+      localStorage.setItem('hvac_ahu_logs', JSON.stringify(ahuLogs));
+      renderAhuHistory();
+    };
+    document.getElementById('export-ahu-btn').addEventListener('click', () => {
+      exportCSV('AHU_Logs.csv', ['DATE','TIME','ZONE','UNIT','T_IN','T_OUT','P_IN','P_OUT','VOLT','FREQ','R','S','T','REMARK','CHECKER'],
+        ahuLogs.map((l) => [l.date, l.time, l.zone, l.unit, l.tempIn, l.tempOut, l.pressIn, l.pressOut, l.volt, l.freq, l.r, l.s, l.t, l.remark, l.checker]));
+    });
+
+    // ==================== CHILLER ====================
+    function calcChillerDelta() {
+      const s = parseFloat(document.getElementById('chiller-chws').value);
+      const r = parseFloat(document.getElementById('chiller-chwr').value);
+      document.getElementById('chiller-delta-t').textContent = (!isNaN(s) && !isNaN(r)) ? `ΔT: ${Math.abs(r - s).toFixed(1)}°C` : 'ΔT: -';
+    }
+    ['chiller-chws', 'chiller-chwr'].forEach((id) => document.getElementById(id).addEventListener('input', calcChillerDelta));
+
+    document.getElementById('chiller-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const now = new Date();
+      const rec = {
+        id: 'ch_' + Date.now(),
+        ts: now.getTime(),
+        date: now.toLocaleDateString('id-ID'),
+        time: now.toTimeString().slice(0, 5),
+        unit: document.getElementById('chiller-unit').value,
+        status: document.getElementById('chiller-status').value,
+        chws: document.getElementById('chiller-chws').value,
+        chwr: document.getElementById('chiller-chwr').value,
+        evap: document.getElementById('chiller-evap').value,
+        cond: document.getElementById('chiller-cond').value,
+        volt: document.getElementById('chiller-volt').value,
+        amp: document.getElementById('chiller-amp').value,
+        rla: document.getElementById('chiller-rla').value,
+        remark: document.getElementById('chiller-remark').value.trim().toUpperCase(),
+        checker: currentSession.name
+      };
+      chillerLogs.unshift(rec);
+      localStorage.setItem('hvac_chiller_logs', JSON.stringify(chillerLogs));
+      await pushToWebhook('CHILLER', rec);
+      e.target.reset();
+      calcChillerDelta();
+      renderChillerHistory();
+      showToast(`Checklist ${rec.unit} tersimpan!`, 'success');
+    });
+
+    function renderChillerHistory() {
+      const body = document.getElementById('chiller-history-body');
+      body.innerHTML = chillerLogs.length
+        ? chillerLogs.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.unit}</td><td class="px-2 py-2 font-bold">${l.status}</td><td class="px-2 py-2 font-mono">${l.chws}/${l.chwr}</td><td class="px-2 py-2 font-mono">${l.evap}/${l.cond}</td><td class="px-2 py-2 font-mono">${l.rla}%</td><td class="px-2 py-2">${l.checker}</td><td class="px-2 py-2"><button onclick="deleteChiller('${l.id}')" class="text-red-600 font-bold text-[10px]">Hapus</button></td></tr>`).join('')
+        : '<tr><td colspan="9" class="py-6 text-slate-400">Belum ada data Chiller.</td></tr>';
+    }
+    window.deleteChiller = async (id) => {
+      if (!(await showConfirm('Hapus Data Chiller', 'Yakin hapus baris ini?'))) return;
+      chillerLogs = chillerLogs.filter((l) => l.id !== id);
+      localStorage.setItem('hvac_chiller_logs', JSON.stringify(chillerLogs));
+      renderChillerHistory();
+    };
+    document.getElementById('export-chiller-btn').addEventListener('click', () => {
+      exportCSV('Chiller_Logs.csv', ['DATE','TIME','UNIT','STATUS','CHWS','CHWR','EVAP','COND','VOLT','AMP','RLA','REMARK','CHECKER'],
+        chillerLogs.map((l) => [l.date, l.time, l.unit, l.status, l.chws, l.chwr, l.evap, l.cond, l.volt, l.amp, l.rla, l.remark, l.checker]));
+    });
+
+    // ==================== ROOM TEMPERATURE ====================
+    function setActiveRoomSampling(sampling) {
+      activeRoomSampling = sampling;
+      document.querySelectorAll('.rt-sampling-btn').forEach((btn) => {
+        const active = btn.dataset.sampling === sampling;
+        btn.className = active
+          ? 'rt-sampling-btn px-4 py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-white shadow-sm flex items-center gap-1.5 transition'
+          : 'rt-sampling-btn px-4 py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white flex items-center gap-1.5 transition';
+      });
+      renderRoomSelectOptions();
+      updateRoomLivePreview();
+    }
+
+    function setActiveRoomZone(zone) {
+      activeRoomZone = zone;
+      document.querySelectorAll('.rt-zone-btn').forEach((btn) => {
+        const active = btn.dataset.zone === zone;
+        btn.className = active
+          ? 'rt-zone-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-sm transition'
+          : 'rt-zone-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      });
+      renderRoomSelectOptions();
+      updateRoomLivePreview();
+    }
+
+    document.querySelectorAll('.rt-sampling-btn').forEach((btn) => btn.addEventListener('click', () => setActiveRoomSampling(btn.dataset.sampling)));
+    document.querySelectorAll('.rt-zone-btn').forEach((btn) => btn.addEventListener('click', () => setActiveRoomZone(btn.dataset.zone)));
+
+    function renderRoomSelectOptions() {
+      const sel = document.getElementById('rt-room-name');
+      const today = new Date().toLocaleDateString('id-ID');
+      const doneSet = new Set(roomLogs.filter((r) => r.date === today && r.sampling === activeRoomSampling).map((r) => r.room));
+      const entries = Object.entries(ROOM_CONFIG).filter(([_, cfg]) => activeRoomZone === 'ALL' || cfg.zone === activeRoomZone);
+      const prev = sel.value;
+
+      sel.innerHTML = entries.map(([name, cfg]) => {
+        const done = doneSet.has(name);
+        return `<option value="${name}" class="${done ? 'text-red-600 font-bold bg-red-50' : ''}">${name} (${cfg.min}-${cfg.max}°C)${done ? ' — [SUDAH DIINPUT]' : ''}</option>`;
+      }).join('');
+
+      if (prev && entries.some(([n]) => n === prev)) sel.value = prev;
+      const isDone = doneSet.has(sel.value);
+      sel.classList.toggle('border-red-500', isDone);
+      sel.classList.toggle('text-red-700', isDone);
+      sel.classList.toggle('bg-red-50', isDone);
+
+      document.getElementById('rt-sampling-summary').textContent = `Sesi ${activeRoomSampling}: ${doneSet.size}/${Object.keys(ROOM_CONFIG).length} ruangan sudah diinput hari ini (merah = sudah diinput)`;
+    }
+
+    function getRoomStatus(roomName, temp, rh) {
+      const cfg = ROOM_CONFIG[roomName];
+      if (!cfg) return 'NORMAL';
+      if (temp > cfg.max + 2 || temp < cfg.min - 2) return 'ALARM';
+      if (temp > cfg.max || temp < cfg.min || rh > cfg.rhMax || rh < cfg.rhMin) return 'WARNING';
+      return 'NORMAL';
+    }
+
+    function updateRoomLivePreview() {
+      const roomName = document.getElementById('rt-room-name').value;
+      const temp = parseFloat(document.getElementById('rt-temp').value);
+      const rh = parseFloat(document.getElementById('rt-rh').value);
+      const box = document.getElementById('rt-status-preview');
+      if (isNaN(temp) || isNaN(rh)) {
+        box.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-bold text-slate-600';
+        box.textContent = 'Masukkan suhu & RH untuk cek status';
+        return;
+      }
+      const st = getRoomStatus(roomName, temp, rh);
+      box.className = st === 'ALARM'
+        ? 'p-3 rounded-xl border border-red-300 bg-red-50 text-center text-xs font-extrabold text-red-700'
+        : st === 'WARNING'
+        ? 'p-3 rounded-xl border border-amber-300 bg-amber-50 text-center text-xs font-extrabold text-amber-700'
+        : 'p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-center text-xs font-extrabold text-emerald-700';
+      box.textContent = `Status: ${st} — ${roomName} (${temp}°C / ${rh}% RH)`;
+    }
+
+    document.getElementById('rt-room-name').addEventListener('change', () => { renderRoomSelectOptions(); updateRoomLivePreview(); });
+    document.getElementById('rt-temp').addEventListener('input', updateRoomLivePreview);
+    document.getElementById('rt-rh').addEventListener('input', updateRoomLivePreview);
+
+    document.getElementById('roomtemp-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('id-ID');
+      const roomName = document.getElementById('rt-room-name').value;
+      const alreadyDone = roomLogs.some((r) => r.date === dateStr && r.sampling === activeRoomSampling && r.room === roomName);
+      if (alreadyDone) {
+        const ok = await showConfirm('Ruangan Sudah Diinput', `${roomName} sudah diinput pada sesi ${activeRoomSampling} hari ini. Tetap simpan ulang?`);
+        if (!ok) return;
+      }
+      const temp = parseFloat(document.getElementById('rt-temp').value);
+      const rh = parseFloat(document.getElementById('rt-rh').value);
+      const rec = {
+        id: 'rt_' + Date.now(),
+        ts: now.getTime(),
+        date: dateStr,
+        time: now.toTimeString().slice(0, 5),
+        sampling: activeRoomSampling,
+        zone: ROOM_CONFIG[roomName]?.zone || '-',
+        room: roomName,
+        temp,
+        rh,
+        status: getRoomStatus(roomName, temp, rh),
+        note: document.getElementById('rt-note').value.trim(),
+        checker: currentSession.name
+      };
+      roomLogs.unshift(rec);
+      localStorage.setItem('hvac_room_logs', JSON.stringify(roomLogs));
+      await pushToWebhook('ROOM_TEMP', rec);
+      document.getElementById('rt-temp').value = '';
+      document.getElementById('rt-rh').value = '';
+      document.getElementById('rt-note').value = '';
+      renderRoomSelectOptions();
+      updateRoomLivePreview();
+      renderRoomHistory();
+      showToast(`Suhu ${roomName} (${rec.sampling}) tersimpan!`, 'success');
+    });
+
+    function renderRoomHistory() {
+      const body = document.getElementById('room-history-body');
+      body.innerHTML = roomLogs.length
+        ? roomLogs.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.sampling}</td><td class="px-2 py-2 font-bold">${l.zone}</td><td class="px-2 py-2 text-left font-semibold">${l.room}</td><td class="px-2 py-2 font-mono font-bold">${l.temp}</td><td class="px-2 py-2 font-mono">${l.rh}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'NORMAL' ? 'bg-emerald-100 text-emerald-700' : l.status === 'WARNING' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}">${l.status}</span></td><td class="px-2 py-2">${l.checker}</td><td class="px-2 py-2"><button onclick="deleteRoom('${l.id}')" class="text-red-600 font-bold text-[10px]">Hapus</button></td></tr>`).join('')
+        : '<tr><td colspan="10" class="py-6 text-slate-400">Belum ada data suhu ruangan.</td></tr>';
+    }
+    window.deleteRoom = async (id) => {
+      if (!(await showConfirm('Hapus Data Suhu', 'Yakin hapus baris ini?'))) return;
+      roomLogs = roomLogs.filter((l) => l.id !== id);
+      localStorage.setItem('hvac_room_logs', JSON.stringify(roomLogs));
+      renderRoomHistory();
+      renderRoomSelectOptions();
+    };
+    document.getElementById('export-room-btn').addEventListener('click', () => {
+      exportCSV('RoomTemp_Logs.csv', ['DATE','TIME','SAMPLING','ZONE','ROOM','TEMP_C','RH_PCT','STATUS','NOTE','CHECKER'],
+        roomLogs.map((l) => [l.date, l.time, l.sampling, l.zone, l.room, l.temp, l.rh, l.status, l.note, l.checker]));
+    });
+
+    // ==================== USER MANAGEMENT ====================
+    function renderUsers() {
+      const box = document.getElementById('user-list-container');
+      box.innerHTML = users.map((u) => `
+        <div class="p-3.5 flex items-center justify-between gap-2 bg-white">
+          <div>
+            <span class="text-sm font-extrabold text-slate-900">${u.name}</span>
+            <span class="ml-2 px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-700">${u.role}</span>
+            <div class="text-xs text-slate-500 font-mono">PIN: ${u.pin}</div>
+          </div>
+          <button onclick="deleteUser('${u.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-bold">Hapus</button>
+        </div>
+      `).join('');
+      document.getElementById('webhook-url-input').value = webhookUrl;
+    }
+    document.getElementById('user-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-user-name').value.trim().toUpperCase();
+      const pin = document.getElementById('new-user-pin').value.trim();
+      const role = document.getElementById('new-user-role').value;
+      if (users.some((u) => u.name.toUpperCase() === name)) {
+        showToast('Username sudah ada!', 'warning');
+        return;
+      }
+      users.push({ id: 'u_' + Date.now(), name, pin, role });
+      localStorage.setItem('hvac_users', JSON.stringify(users));
+      e.target.reset();
+      renderUsers();
+      showToast(`User ${name} (${role}) ditambahkan`, 'success');
+    });
+    window.deleteUser = async (id) => {
+      const target = users.find((u) => u.id === id);
+      if (target?.role === 'ADMIN' && users.filter((u) => u.role === 'ADMIN').length <= 1) {
+        showToast('Minimal harus ada 1 akun ADMIN', 'error');
+        return;
+      }
+      if (!(await showConfirm('Hapus User', `Yakin hapus akun ${target?.name}?`))) return;
+      users = users.filter((u) => u.id !== id);
+      localStorage.setItem('hvac_users', JSON.stringify(users));
+      renderUsers();
+    };
+    document.getElementById('save-webhook-btn').addEventListener('click', () => {
+      webhookUrl = document.getElementById('webhook-url-input').value.trim();
+      localStorage.setItem('hvac_webhook_url', webhookUrl);
+      showToast('URL Webhook disimpan!', 'success');
+    });
+
+    document.getElementById('test-webhook-btn').addEventListener('click', async () => {
+      const url = document.getElementById('webhook-url-input').value.trim();
+      if (!url) {
+        showToast('Masukkan URL Webhook terlebih dahulu.', 'warning');
+        return;
+      }
+      try {
+        const res = await fetch(url, { redirect: 'follow' });
+        const text = await res.text();
+        if (text.trim().startsWith('<')) {
+          showToast('Akses ditolak! Pastikan Deploy diatur ke "Siapa saja (Anyone)".', 'error');
+          return;
+        }
+        const data = JSON.parse(text);
+        if (data.status === 'active') {
+          showToast('Koneksi berhasil! Webhook Google Sheets aktif.', 'success');
+        } else {
+          showToast('URL merespons, tetapi format tidak sesuai Code.gs.', 'warning');
+        }
+      } catch (err) {
+        showToast('Gagal terhubung. Pastikan URL berakhiran /exec dan internet aktif.', 'error');
+      }
+    });
+    // ==================== BOOTSTRAP ====================
+    function renderAll() {
+      renderAhuVisualGrid();
+      renderAhuUnitOptions();
+      renderAhuHistory();
+      renderChillerHistory();
+      renderRoomSelectOptions();
+      updateRoomLivePreview();
+      renderRoomHistory();
+      renderUsers();
+    }
+
+    lucide.createIcons();
+    if (currentSession) {
+      enterApp();
+    }
+  </script>
+</body>
+</html>

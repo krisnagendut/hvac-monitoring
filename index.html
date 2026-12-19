@@ -83,7 +83,7 @@
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </form>
-        
+
       </div>
     </div>
   </div>
@@ -153,6 +153,11 @@
           <p id="page-subtitle" class="text-[11px] text-slate-500 truncate">Ringkasan monitoring operasional HVAC</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <button id="sync-cloud-btn" type="button" title="Muat Data Terbaru dari Google Sheets"
+            class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Sync</span>
+          </button>
           <span id="mobile-role-badge" class="md:hidden px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold uppercase">-</span>
           <button id="logout-btn-mobile" class="md:hidden p-2 rounded-xl bg-red-50 text-red-600 border border-red-200" title="Keluar">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -188,9 +193,11 @@
               <h3 class="text-sm font-extrabold text-slate-900 mb-3">Tren Suhu Ruangan Terakhir (°C)</h3>
               <div class="h-60"><canvas id="roomTempChart"></canvas></div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-              <h3 class="text-sm font-extrabold text-slate-900 mb-3">Distribusi Status Kondisi</h3>
-              <div class="h-60"><canvas id="statusChart"></canvas></div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-3">Rata-rata Operasional per Zona</h3>
+              <div id="zone-avg-container" class="flex-1 flex flex-col justify-between gap-3">
+                <!-- Diisi otomatis oleh renderDashboard() -->
+              </div>
             </div>
           </div>
 
@@ -523,7 +530,7 @@
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
             <h3 class="text-sm font-extrabold text-slate-900">Google Sheets Webhook URL (Opsional)</h3>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input type="url" id="webhook-url-input" placeholder="https://script.google.com/macros/s/AKfycbx_38-chh4EnyWOEzJUwrVl2LTGkC2UtuBNWzuunmRUTE94eY0LOmGdehBEmmMt8JTr/exec" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono">
+              <input type="url" id="webhook-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono">
               <button type="button" id="save-webhook-btn" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold">Simpan URL</button>
               <button type="button" id="test-webhook-btn" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-extrabold">Tes Koneksi</button>
             </div>
@@ -1087,12 +1094,11 @@
     let chillerLogs = loadJSON('hvac_chiller_logs', []);
     let roomLogs = loadJSON('hvac_room_logs', []);
     let currentSession = loadJSON('hvac_session', null);
-    let webhookUrl = localStorage.getItem('hvac_webhook_url') || '';
+    let webhookUrl = localStorage.getItem('hvac_webhook_url') || 'https://script.google.com/macros/s/AKfycbx_38-chh4EnyWOEzJUwrVl2LTGkC2UtuBNWzuunmRUTE94eY0LOmGdehBEmmMt8JTr/exec';
     let activeTab = 'dashboard';
     let activeRoomSampling = 'PAGI';
     let activeRoomZone = 'ALL';
     let roomTempChart = null;
-    let statusChart = null;
 
     // ==================== HELPERS ====================
     function showToast(msg, type = 'info') {
@@ -1154,6 +1160,140 @@
         console.warn('Webhook error:', e);
       }
     }
+
+    function syncFromGoogleSheets(silent = false) {
+      if (!webhookUrl) {
+        if (!silent) showToast('URL Webhook belum diatur oleh Admin.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('sync-cloud-btn');
+      if (btn) btn.disabled = true;
+
+      const cbName = '__hvacSyncCb_' + Date.now();
+      const script = document.createElement('script');
+      let done = false;
+
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (btn) btn.disabled = false;
+      };
+
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+        if (!silent) showToast('Gagal sinkronisasi (timeout). Cek URL Webhook.', 'error');
+      }, 12000);
+
+      window[cbName] = (resp) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+
+        if (!resp || resp.status !== 'success') {
+          if (!silent) showToast('Format respons Google Sheets tidak sesuai.', 'warning');
+          return;
+        }
+
+        // 1. Petakan data AHU dari Sheet ke format aplikasi
+        if (Array.isArray(resp.ahu)) {
+          ahuLogs = resp.ahu.map((r, i) => ({
+            id: 'ahu_gs_' + i,
+            ts: Date.now() - i,
+            date: String(r['DATE'] || ''),
+            time: String(r['TIME'] || ''),
+            zone: String(r['ZONE'] || ''),
+            unit: String(r['UNIT'] || ''),
+            tempIn: r['TEMP IN'] ?? '',
+            tempOut: r['TEMP OUT'] ?? '',
+            pressIn: r['PRESS IN'] ?? '',
+            pressOut: r['PRESS OUT'] ?? '',
+            volt: r['VOLT'] ?? '',
+            freq: r['FREQ'] ?? '',
+            r: r['R'] ?? '',
+            s: r['S'] ?? '',
+            t: r['T'] ?? '',
+            visual: {
+              noise: r['NOISE'] || 'GOOD',
+              drain: r['DRAIN'] || 'GOOD',
+              coverAhu: r['COVER AHU'] || 'GOOD',
+              envHygiene: r['ENV HYGIENE'] || 'GOOD',
+              filter: r['FILTER'] || 'GOOD',
+              vBelt: r['V-BELT'] || 'GOOD',
+              damperCond: r['DAMPER COND'] || 'GOOD',
+              damperOp: r['DAMPER OP'] || 'YES'
+            },
+            visualOk: r['NOISE'] !== 'BAD' && r['DRAIN'] !== 'BAD' && r['FILTER'] !== 'BAD' && r['DAMPER OP'] !== 'NO',
+            remark: String(r['REMARK'] || ''),
+            checker: String(r['CHECKER'] || '')
+          })).reverse();
+          localStorage.setItem('hvac_ahu_logs', JSON.stringify(ahuLogs));
+        }
+
+        // 2. Petakan data Chiller dari Sheet
+        if (Array.isArray(resp.chiller)) {
+          chillerLogs = resp.chiller.map((r, i) => ({
+            id: 'ch_gs_' + i,
+            ts: Date.now() - i,
+            date: String(r['DATE'] || ''),
+            time: String(r['TIME'] || ''),
+            unit: String(r['UNIT'] || ''),
+            status: String(r['STATUS'] || 'RUNNING'),
+            chws: r['CHWS'] ?? '',
+            chwr: r['CHWR'] ?? '',
+            evap: r['EVAP PRESS'] ?? '',
+            cond: r['COND PRESS'] ?? '',
+            volt: r['VOLT'] ?? '',
+            amp: r['AMP'] ?? '',
+            rla: r['RLA %'] ?? '',
+            remark: String(r['REMARK'] || ''),
+            checker: String(r['CHECKER'] || '')
+          })).reverse();
+          localStorage.setItem('hvac_chiller_logs', JSON.stringify(chillerLogs));
+        }
+
+        // 3. Petakan data Room Temperature dari Sheet
+        if (Array.isArray(resp.roomtemp)) {
+          roomLogs = resp.roomtemp.map((r, i) => ({
+            id: 'rt_gs_' + i,
+            ts: Date.now() - i,
+            date: String(r['DATE'] || ''),
+            time: String(r['TIME'] || ''),
+            sampling: String(r['SAMPLING'] || 'PAGI'),
+            zone: String(r['ZONE'] || ''),
+            room: String(r['ROOM'] || ''),
+            temp: Number(r['TEMP (°C)'] || 0),
+            rh: Number(r['RH (%)'] || 0),
+            status: String(r['STATUS'] || 'NORMAL'),
+            note: String(r['NOTE'] || ''),
+            checker: String(r['CHECKER'] || '')
+          })).reverse();
+          localStorage.setItem('hvac_room_logs', JSON.stringify(roomLogs));
+        }
+
+        renderAll();
+        if (activeTab === 'dashboard') renderDashboard();
+        if (!silent) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+      };
+
+      script.onerror = () => {
+        if (done) return;
+        done = true;
+        cleanup();
+        if (!silent) showToast('Gagal terhubung ke Google Sheets.', 'error');
+      };
+
+      const sep = webhookUrl.includes('?') ? '&' : '?';
+      script.src = `${webhookUrl}${sep}action=getAll&callback=${cbName}`;
+      document.body.appendChild(script);
+    }
+
+    document.getElementById('sync-cloud-btn')?.addEventListener('click', () => {
+      syncFromGoogleSheets(false);
+    });
 
     // ==================== AUTH & RBAC ====================
     function applyRoleUI() {
@@ -1265,6 +1405,7 @@
       renderAll();
       const defaultTab = ROLE_ALLOWED_TABS[currentSession.role][0];
       navigateTo(defaultTab);
+      syncFromGoogleSheets(true);
     }
 
     // ==================== DASHBOARD ====================
@@ -1304,19 +1445,63 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
 
-      const ctx2 = document.getElementById('statusChart').getContext('2d');
-      if (statusChart) statusChart.destroy();
-      const normalCnt = roomLogs.filter((r) => r.status === 'NORMAL').length;
-      const warnCnt = roomLogs.filter((r) => r.status === 'WARNING').length;
-      const alarmCnt = roomLogs.filter((r) => r.status === 'ALARM').length;
-      statusChart = new Chart(ctx2, {
-        type: 'doughnut',
-        data: {
-          labels: ['NORMAL', 'WARNING', 'ALARM'],
-          datasets: [{ data: [normalCnt || 1, warnCnt, alarmCnt], backgroundColor: ['#10b981', '#f59e0b', '#ef4444'] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
+      // Rata-rata CHWS / CHWR Chiller & Temp IN / OUT AHU per Zona
+      const avgOf = (arr, key) => {
+        const nums = arr.map((item) => parseFloat(item[key])).filter((n) => !isNaN(n));
+        return nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : '-';
+      };
+
+      const chillerZones = ['D', 'E', 'F'];
+      const chillerHtml = chillerZones.map((z) => {
+        const rows = chillerLogs.filter((l) => {
+          const u = String(l.unit || '').toUpperCase();
+          return new RegExp(`\\b${z}\\d*\\b`).test(u) || u.includes(` ${z}`);
+        });
+        const avgChws = avgOf(rows, 'chws');
+        const avgChwr = avgOf(rows, 'chwr');
+        return `
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-2.5 text-center">
+            <div class="text-[10px] font-extrabold uppercase text-indigo-700">Zona ${z}</div>
+            <div class="text-xs font-mono font-bold text-slate-900 mt-1">
+              ${avgChws === '-' ? '-' : avgChws + '°C'} <span class="text-slate-400">/</span> ${avgChwr === '-' ? '-' : avgChwr + '°C'}
+            </div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${rows.length} data</div>
+          </div>`;
+      }).join('');
+
+      const ahuZones = ['2 D', '2 E', '2 F', 'LU'];
+      const ahuHtml = ahuZones.map((z) => {
+        const rows = ahuLogs.filter((l) => String(l.zone || '').toUpperCase() === z);
+        const avgIn = avgOf(rows, 'tempIn');
+        const avgOut = avgOf(rows, 'tempOut');
+        return `
+          <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-2.5 text-center">
+            <div class="text-[10px] font-extrabold uppercase text-sky-700">Zona ${z}</div>
+            <div class="text-xs font-mono font-bold text-slate-900 mt-1">
+              ${avgIn === '-' ? '-' : avgIn + '°C'} <span class="text-slate-400">/</span> ${avgOut === '-' ? '-' : avgOut + '°C'}
+            </div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${rows.length} data</div>
+          </div>`;
+      }).join('');
+
+      const zoneAvgContainer = document.getElementById('zone-avg-container');
+      if (zoneAvgContainer) {
+        zoneAvgContainer.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-indigo-800">Chiller — Rata-rata CHWS / CHWR</span>
+              <span class="text-[10px] font-semibold text-slate-400">Zona D, E, F</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">${chillerHtml}</div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-sky-800">AHU — Rata-rata Temp. IN / OUT</span>
+              <span class="text-[10px] font-semibold text-slate-400">Zona 2 D, 2 E, 2 F, LU</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${ahuHtml}</div>
+          </div>`;
+      }
     }
 
     // ==================== AHU ====================
@@ -1618,6 +1803,7 @@
       `).join('');
       document.getElementById('webhook-url-input').value = webhookUrl;
     }
+
     document.getElementById('user-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('new-user-name').value.trim().toUpperCase();
@@ -1633,6 +1819,7 @@
       renderUsers();
       showToast(`User ${name} (${role}) ditambahkan`, 'success');
     });
+
     window.deleteUser = async (id) => {
       const target = users.find((u) => u.id === id);
       if (target?.role === 'ADMIN' && users.filter((u) => u.role === 'ADMIN').length <= 1) {
@@ -1644,34 +1831,70 @@
       localStorage.setItem('hvac_users', JSON.stringify(users));
       renderUsers();
     };
+
     document.getElementById('save-webhook-btn').addEventListener('click', () => {
       webhookUrl = document.getElementById('webhook-url-input').value.trim();
       localStorage.setItem('hvac_webhook_url', webhookUrl);
       showToast('URL Webhook disimpan!', 'success');
     });
 
-    document.getElementById('test-webhook-btn').addEventListener('click', async () => {
+    document.getElementById('test-webhook-btn').addEventListener('click', () => {
       const url = document.getElementById('webhook-url-input').value.trim();
       if (!url) {
         showToast('Masukkan URL Webhook terlebih dahulu.', 'warning');
         return;
       }
-      try {
-        const res = await fetch(url, { redirect: 'follow' });
-        const text = await res.text();
-        if (text.trim().startsWith('<')) {
-          showToast('Akses ditolak! Pastikan Deploy diatur ke "Siapa saja (Anyone)".', 'error');
-          return;
-        }
-        const data = JSON.parse(text);
-        if (data.status === 'active') {
-          showToast('Koneksi berhasil! Webhook Google Sheets aktif.', 'success');
-        } else {
-          showToast('URL merespons, tetapi format tidak sesuai Code.gs.', 'warning');
-        }
-      } catch (err) {
-        showToast('Gagal terhubung. Pastikan URL berakhiran /exec dan internet aktif.', 'error');
+      if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+        showToast('Format URL salah! Pastikan berakhiran /exec', 'error');
+        return;
       }
+
+      const btn = document.getElementById('test-webhook-btn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Menguji...';
+
+      const cbName = '__hvacTestCb_' + Date.now();
+      const script = document.createElement('script');
+      let done = false;
+
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        btn.disabled = false;
+        btn.textContent = origText;
+      };
+
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+        showToast('Timeout! Pastikan Deploy diset ke "Siapa saja (Anyone)" & versi baru.', 'error');
+      }, 10000);
+
+      window[cbName] = (resp) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        if (resp && resp.status === 'active') {
+          showToast('Koneksi BERHASIL! Webhook Google Sheets aktif.', 'success');
+        } else {
+          showToast('URL merespons, tetapi format tidak sesuai Code.gs terbaru.', 'warning');
+        }
+      };
+
+      script.onerror = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        showToast('Akses ditolak! Pastikan Code.gs sudah di-deploy sebagai Aplikasi Web (Anyone).', 'error');
+      };
+
+      const sep = url.includes('?') ? '&' : '?';
+      script.src = `${url}${sep}callback=${cbName}`;
+      document.body.appendChild(script);
     });
     // ==================== BOOTSTRAP ====================
     function renderAll() {

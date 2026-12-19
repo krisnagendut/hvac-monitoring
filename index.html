@@ -70,7 +70,7 @@
         <form id="login-form" class="space-y-4">
           <div>
             <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Username</label>
-            <input type="text" id="login-username" required placeholder="ADMIN / MANAGER / AHMAD"
+            <input type="text" id="login-username" required placeholder="ADMIN / MANAGER / CHECKER"
               class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold uppercase focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 outline-none">
           </div>
           <div>
@@ -83,7 +83,6 @@
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </form>
-
       </div>
     </div>
   </div>
@@ -193,10 +192,27 @@
               <h3 class="text-sm font-extrabold text-slate-900 mb-3">Tren Suhu Ruangan Terakhir (°C)</h3>
               <div class="h-60"><canvas id="roomTempChart"></canvas></div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col">
-              <h3 class="text-sm font-extrabold text-slate-900 mb-3">Rata-rata Operasional per Zona</h3>
-              <div id="zone-avg-container" class="flex-1 flex flex-col justify-between gap-3">
-                <!-- Diisi otomatis oleh renderDashboard() -->
+
+            <!-- Card Rata-rata Operasional per Zona -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+              <h3 class="text-sm font-extrabold text-slate-900">Rata-rata Operasional per Zona</h3>
+
+              <!-- Chiller Average CHWS / CHWR -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-extrabold uppercase text-indigo-700">CHILLER — RATA-RATA CHWS / CHWR</span>
+                  <span class="text-slate-400">Zona D, E, F</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2" id="dashboard-chiller-avg-grid"></div>
+              </div>
+
+              <!-- AHU Average Temp IN / OUT -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-extrabold uppercase text-sky-700">AHU — RATA-RATA TEMP. IN / OUT</span>
+                  <span class="text-slate-400">Zona 2 D, 2 E, 2 F, LU</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="dashboard-ahu-avg-grid"></div>
               </div>
             </div>
           </div>
@@ -325,25 +341,25 @@
                 <div>
                   <label class="block text-xs font-bold text-slate-600 mb-1">Unit Chiller</label>
                   <select id="chiller-unit" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
-                    <option value="CHILLER 01">CIAT D1</option>
-                    <option value="CHILLER 02">YORK D2</option>
-                    <option value="CHILLER 03">TRANE D3</option>
-                    <option value="CHILLER 04">TRANE D4</option>
-                    <option value="CHILLER 05">TRANE D5</option>
-                    <option value="CHILLER 06">TRANE D6</option>
-                    <option value="CHILLER 07">TRANE D7</option>
-                    <option value="CHILLER 08">TRANE D8</option>
-                    <option value="CHILLER 09">YORK E1</option>
-                    <option value="CHILLER 10">TRANE E2</option>
-                    <option value="CHILLER 11">CIAT E3</option>
-                    <option value="CHILLER 12">YORK E4</option>
-                    <option value="CHILLER 13">CIAT E5</option>
-                    <option value="CHILLER 14">TRANE E6</option>
-                    <option value="CHILLER 15">CRARIER E7</option>
-                    <option value="CHILLER 16">DAIKIN F1</option>
-                    <option value="CHILLER 17">DAIKIN F2</option>
-                    <option value="CHILLER 18">DAIKIN F3</option>
-                    <option value="CHILLER 19">DAIKIN F4</option>
+                    <option value="CIAT D1">CIAT D1</option>
+                    <option value="YORK D2">YORK D2</option>
+                    <option value="TRANE D3">TRANE D3</option>
+                    <option value="TRANE D4">TRANE D4</option>
+                    <option value="TRANE D5">TRANE D5</option>
+                    <option value="TRANE D6">TRANE D6</option>
+                    <option value="TRANE D7">TRANE D7</option>
+                    <option value="TRANE D8">TRANE D8</option>
+                    <option value="YORK E1">YORK E1</option>
+                    <option value="TRANE E2">TRANE E2</option>
+                    <option value="CIAT E3">CIAT E3</option>
+                    <option value="YORK E4">YORK E4</option>
+                    <option value="CIAT E5">CIAT E5</option>
+                    <option value="TRANE E6">TRANE E6</option>
+                    <option value="CARRIER E7">CARRIER E7</option>
+                    <option value="DAIKIN F1">DAIKIN F1</option>
+                    <option value="DAIKIN F2">DAIKIN F2</option>
+                    <option value="DAIKIN F3">DAIKIN F3</option>
+                    <option value="DAIKIN F4">DAIKIN F4</option>
                   </select>
                 </div>
                 <div>
@@ -401,7 +417,6 @@
 
         <!-- ==================== TAB: MONITORING ROOM TEMPERATURE ==================== -->
         <section id="tab-roomtemp" class="hidden space-y-4">
-          <!-- Tab Waktu Sampling (PAGI / SORE) -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -409,7 +424,7 @@
               </div>
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">Waktu Pengambilan Data (Sampling)</h3>
-                <p id="rt-sampling-summary" class="text-xs text-slate-500">Sesi PAGI: 0/15 ruangan sudah diinput hari ini (merah = sudah diinput)</p>
+                <p id="rt-sampling-summary" class="text-xs text-slate-500">Sesi PAGI: 0 ruangan sudah diinput hari ini (merah = sudah diinput)</p>
               </div>
             </div>
             <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
@@ -422,7 +437,6 @@
             </div>
           </div>
 
-          <!-- Form Catat Suhu Ruangan -->
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
             <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
               <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -435,7 +449,6 @@
             </div>
 
             <form id="roomtemp-form" class="space-y-4">
-              <!-- Filter 15 Zonasi Area -->
               <div class="space-y-1.5">
                 <span class="block text-[11px] font-bold uppercase text-slate-500">Zonasi Area (15 Zona):</span>
                 <div id="rt-zone-filters" class="flex flex-wrap items-center gap-1.5">
@@ -487,7 +500,6 @@
             </form>
           </div>
 
-          <!-- Riwayat Suhu Ruangan -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-extrabold text-slate-900">Riwayat Monitoring Room Temperature</h3>
@@ -528,7 +540,7 @@
           </div>
 
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
-            <h3 class="text-sm font-extrabold text-slate-900">Google Sheets Webhook URL (Opsional)</h3>
+            <h3 class="text-sm font-extrabold text-slate-900">Google Sheets Webhook URL</h3>
             <div class="flex flex-col sm:flex-row gap-2">
               <input type="url" id="webhook-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono">
               <button type="button" id="save-webhook-btn" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold">Simpan URL</button>
@@ -574,6 +586,8 @@
       }
     }
 
+    const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbx_38-chh4EnyWOEzJUwrVl2LTGkC2UtuBNWzuunmRUTE94eY0LOmGdehBEmmMt8JTr/exec';
+
     const DEFAULT_USERS = [
       { id: 'u1', name: 'ADMIN', pin: 'SPTN30', role: 'ADMIN' },
       { id: 'u2', name: 'ALDI KURNIAWAN', pin: '2008', role: 'ADMIN' },
@@ -581,54 +595,54 @@
       { id: 'u4', name: 'ACHMAD ARIFIN', pin: '2058', role: 'ADMIN' },
       { id: 'u5', name: 'HERYANA', pin: '1083', role: 'MANAGER' },
       { id: 'u6', name: 'OWNER', pin: '4444', role: 'MANAGER' },
-      { id: 'u7', name: 'MOKHAMAD RAENALDI ', pin: '2096', role: 'MANAGER' },
-      { id: 'u8', name: 'MUROTTAL MUHAMMAD ', pin: '2111', role: 'MANAGER' },
+      { id: 'u7', name: 'MOKHAMAD RAENALDI', pin: '2096', role: 'MANAGER' },
+      { id: 'u8', name: 'MUROTTAL MUHAMMAD', pin: '2111', role: 'MANAGER' },
       { id: 'u9', name: 'DANNY NUR W', pin: '3016', role: 'MANAGER' },
       { id: 'u10', name: 'DULHADI', pin: '2003', role: 'MANAGER' },
       { id: 'u11', name: 'DANIL SUHENDRA', pin: '2016', role: 'MANAGER' },
-      { id: 'u12', name: 'KELVIN PRANAJAYA ', pin: '2052', role: 'CHECKER' },
+      { id: 'u12', name: 'KELVIN PRANAJAYA', pin: '2052', role: 'CHECKER' },
       { id: 'u13', name: 'MULYA', pin: '2082', role: 'CHECKER' },
       { id: 'u14', name: 'ARDINO WIDIANTORO', pin: '2084', role: 'CHECKER' },
-      { id: 'u15', name: 'BOY VATUROZI ', pin: '2097', role: 'CHECKER' },
+      { id: 'u15', name: 'BOY VATUROZI', pin: '2097', role: 'CHECKER' },
       { id: 'u16', name: 'WITO', pin: '2010', role: 'CHECKER' },
       { id: 'u17', name: 'DERY', pin: '2073', role: 'CHECKER' },
       { id: 'u18', name: 'RAHEL G', pin: '1063', role: 'CHECKER' },
       { id: 'u19', name: 'SUHERMAN', pin: '2050', role: 'CHECKER' },
       { id: 'u20', name: 'M. NURDIN', pin: '2007', role: 'CHECKER' },
       { id: 'u21', name: 'FANGREST', pin: '1061', role: 'CHECKER' },
-      { id: 'u22', name: 'ISMAIL ABDUSSALAM ', pin: '2103', role: 'CHECKER' },
-      { id: 'u23', name: 'FRANSISCO JULIUS M ', pin: '2110', role: 'CHECKER' },
+      { id: 'u22', name: 'ISMAIL ABDUSSALAM', pin: '2103', role: 'CHECKER' },
+      { id: 'u23', name: 'FRANSISCO JULIUS M', pin: '2110', role: 'CHECKER' },
       { id: 'u24', name: 'FUAD. Z', pin: '2004', role: 'CHECKER' },
       { id: 'u25', name: 'IIK SETIAWAN', pin: '2014', role: 'CHECKER' },
-      { id: 'u26', name: 'FAQIH IBNU L ', pin: '1048', role: 'CHECKER' },
-      { id: 'u27', name: 'DEDY SAPUTRA ', pin: '1068', role: 'CHECKER' },
-      { id: 'u28', name: 'RIFKY ARDIAN GUNAWAN ', pin: '2108', role: 'CHECKER' },
+      { id: 'u26', name: 'FAQIH IBNU L', pin: '1048', role: 'CHECKER' },
+      { id: 'u27', name: 'DEDY SAPUTRA', pin: '1068', role: 'CHECKER' },
+      { id: 'u28', name: 'RIFKY ARDIAN GUNAWAN', pin: '2108', role: 'CHECKER' },
       { id: 'u29', name: 'MARDIAN', pin: '2017', role: 'CHECKER' },
       { id: 'u30', name: 'AMINUL YUSUP ARDI', pin: '2099', role: 'CHECKER' },
-      { id: 'u31', name: 'AZIS SEPTIANSYAH ', pin: '2101', role: 'CHECKER' },
-      { id: 'u32', name: 'FIRLY ISMAIL ', pin: '2106', role: 'CHECKER' },
+      { id: 'u31', name: 'AZIS SEPTIANSYAH', pin: '2101', role: 'CHECKER' },
+      { id: 'u32', name: 'FIRLY ISMAIL', pin: '2106', role: 'CHECKER' },
       { id: 'u33', name: 'DEDI SETIADI', pin: '2034', role: 'CHECKER' },
       { id: 'u34', name: 'M.AKIM', pin: '2059', role: 'CHECKER' },
       { id: 'u35', name: 'MAPIASE', pin: '2039', role: 'CHECKER' },
       { id: 'u36', name: 'M RIFKI NOVAL', pin: '2057', role: 'CHECKER' },
       { id: 'u37', name: 'AGUS SETIAWAN', pin: '406', role: 'CHECKER' },
       { id: 'u38', name: 'NUROKHMAN', pin: '1507', role: 'CHECKER' },
-      { id: 'u39', name: 'IQBAL FEBRIANSYAH ', pin: '2098', role: 'CHECKER' },
+      { id: 'u39', name: 'IQBAL FEBRIANSYAH', pin: '2098', role: 'CHECKER' },
       { id: 'u40', name: 'PRIYANTONO', pin: '2104', role: 'CHECKER' },
-      { id: 'u41', name: 'MARYANTO ', pin: '2107', role: 'CHECKER' },
+      { id: 'u41', name: 'MARYANTO', pin: '2107', role: 'CHECKER' },
       { id: 'u42', name: 'ALVIN NURKHOLIK', pin: '2075', role: 'CHECKER' },
       { id: 'u43', name: 'ACENG HERMAWAN', pin: '2051', role: 'CHECKER' },
       { id: 'u44', name: 'IWAN GUNAWAN', pin: '2072', role: 'CHECKER' },
-      { id: 'u45', name: 'NUH  IQBAL ARIZKI ', pin: '2102', role: 'CHECKER' },
+      { id: 'u45', name: 'NUH IQBAL ARIZKI', pin: '2102', role: 'CHECKER' },
       { id: 'u46', name: 'MERINDRA AJI', pin: '2056', role: 'CHECKER' },
       { id: 'u47', name: 'LUTFI . H', pin: '2069', role: 'CHECKER' },
       { id: 'u48', name: 'DEDI SURYANTO', pin: '2091', role: 'CHECKER' },
       { id: 'u49', name: 'ANJAR ADI S', pin: '2063', role: 'CHECKER' },
-      { id: 'u50', name: 'HIKMAN FEBRIYO ', pin: '2104', role: 'CHECKER' },
+      { id: 'u50', name: 'HIKMAN FEBRIYO', pin: '2104', role: 'CHECKER' },
       { id: 'u51', name: 'M. RIDONI', pin: '2077', role: 'CHECKER' },
       { id: 'u52', name: 'DHONI DWI', pin: '2070', role: 'CHECKER' },
       { id: 'u53', name: 'FARID NOVAL H', pin: '2092', role: 'CHECKER' },
-      { id: 'u54', name: 'KIKI ZULKIFLI ', pin: '2100', role: 'CHECKER' }
+      { id: 'u54', name: 'KIKI ZULKIFLI', pin: '2100', role: 'CHECKER' }
     ];
 
     const AHU_UNITS = [
@@ -1094,7 +1108,7 @@
     let chillerLogs = loadJSON('hvac_chiller_logs', []);
     let roomLogs = loadJSON('hvac_room_logs', []);
     let currentSession = loadJSON('hvac_session', null);
-    let webhookUrl = localStorage.getItem('hvac_webhook_url') || 'https://script.google.com/macros/s/AKfycbx_38-chh4EnyWOEzJUwrVl2LTGkC2UtuBNWzuunmRUTE94eY0LOmGdehBEmmMt8JTr/exec';
+    let webhookUrl = localStorage.getItem('hvac_webhook_url') || DEFAULT_WEBHOOK_URL;
     let activeTab = 'dashboard';
     let activeRoomSampling = 'PAGI';
     let activeRoomZone = 'ALL';
@@ -1131,6 +1145,24 @@
         document.getElementById('confirm-ok-btn').onclick = () => close(true);
         document.getElementById('confirm-cancel-btn').onclick = () => close(false);
       });
+    }
+
+    function formatSheetDate(val) {
+      if (!val) return '';
+      const str = String(val);
+      if (str.includes('T') && !isNaN(Date.parse(str))) {
+        return new Date(str).toLocaleDateString('id-ID');
+      }
+      return str;
+    }
+
+    function formatSheetTime(val) {
+      if (!val) return '';
+      const str = String(val);
+      if (str.includes('T') && !isNaN(Date.parse(str))) {
+        return new Date(str).toTimeString().slice(0, 5);
+      }
+      return str;
     }
 
     function exportCSV(filename, headers, rows) {
@@ -1198,13 +1230,12 @@
           return;
         }
 
-        // 1. Petakan data AHU dari Sheet ke format aplikasi
         if (Array.isArray(resp.ahu)) {
           ahuLogs = resp.ahu.map((r, i) => ({
             id: 'ahu_gs_' + i,
             ts: Date.now() - i,
-            date: String(r['DATE'] || ''),
-            time: String(r['TIME'] || ''),
+            date: formatSheetDate(r['DATE']),
+            time: formatSheetTime(r['TIME']),
             zone: String(r['ZONE'] || ''),
             unit: String(r['UNIT'] || ''),
             tempIn: r['TEMP IN'] ?? '',
@@ -1233,13 +1264,12 @@
           localStorage.setItem('hvac_ahu_logs', JSON.stringify(ahuLogs));
         }
 
-        // 2. Petakan data Chiller dari Sheet
         if (Array.isArray(resp.chiller)) {
           chillerLogs = resp.chiller.map((r, i) => ({
             id: 'ch_gs_' + i,
             ts: Date.now() - i,
-            date: String(r['DATE'] || ''),
-            time: String(r['TIME'] || ''),
+            date: formatSheetDate(r['DATE']),
+            time: formatSheetTime(r['TIME']),
             unit: String(r['UNIT'] || ''),
             status: String(r['STATUS'] || 'RUNNING'),
             chws: r['CHWS'] ?? '',
@@ -1255,13 +1285,12 @@
           localStorage.setItem('hvac_chiller_logs', JSON.stringify(chillerLogs));
         }
 
-        // 3. Petakan data Room Temperature dari Sheet
         if (Array.isArray(resp.roomtemp)) {
           roomLogs = resp.roomtemp.map((r, i) => ({
             id: 'rt_gs_' + i,
             ts: Date.now() - i,
-            date: String(r['DATE'] || ''),
-            time: String(r['TIME'] || ''),
+            date: formatSheetDate(r['DATE']),
+            time: formatSheetTime(r['TIME']),
             sampling: String(r['SAMPLING'] || 'PAGI'),
             zone: String(r['ZONE'] || ''),
             room: String(r['ROOM'] || ''),
@@ -1409,6 +1438,14 @@
     }
 
     // ==================== DASHBOARD ====================
+    function getChillerZoneFromUnit(unitName) {
+      const upper = String(unitName || '').toUpperCase();
+      if (upper.includes(' D')) return 'D';
+      if (upper.includes(' E')) return 'E';
+      if (upper.includes(' F')) return 'F';
+      return '-';
+    }
+
     function renderDashboard() {
       const today = new Date().toLocaleDateString('id-ID');
       const ahuToday = ahuLogs.filter((l) => l.date === today).length;
@@ -1421,6 +1458,38 @@
       document.getElementById('kpi-avg-temp').textContent = avgTemp === '-' ? '-°C' : `${avgTemp}°C`;
       document.getElementById('kpi-abnormal').textContent = abnormal;
 
+      // Chiller Avg CHWS / CHWR per Zone (D, E, F)
+      const chillerZones = ['D', 'E', 'F'];
+      document.getElementById('dashboard-chiller-avg-grid').innerHTML = chillerZones.map((z) => {
+        const list = chillerLogs.filter((l) => getChillerZoneFromUnit(l.unit) === z);
+        const chwsArr = list.map((l) => parseFloat(l.chws)).filter((n) => !isNaN(n));
+        const chwrArr = list.map((l) => parseFloat(l.chwr)).filter((n) => !isNaN(n));
+        const avgS = chwsArr.length ? (chwsArr.reduce((a, b) => a + b, 0) / chwsArr.length).toFixed(1) + '°C' : '-';
+        const avgR = chwrArr.length ? (chwrArr.reduce((a, b) => a + b, 0) / chwrArr.length).toFixed(1) + '°C' : '-';
+        return `
+          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-center">
+            <div class="text-[10px] font-extrabold text-indigo-700">ZONA ${z}</div>
+            <div class="text-xs font-mono font-bold text-slate-900 mt-0.5">${avgS} <span class="text-slate-400">/</span> ${avgR}</div>
+            <div class="text-[9px] text-slate-500">${list.length} data</div>
+          </div>`;
+      }).join('');
+
+      // AHU Avg Temp IN / OUT per Zone (2 D, 2 E, 2 F, LU)
+      const ahuZones = ['2 D', '2 E', '2 F', 'LU'];
+      document.getElementById('dashboard-ahu-avg-grid').innerHTML = ahuZones.map((z) => {
+        const list = ahuLogs.filter((l) => l.zone === z);
+        const inArr = list.map((l) => parseFloat(l.tempIn)).filter((n) => !isNaN(n));
+        const outArr = list.map((l) => parseFloat(l.tempOut)).filter((n) => !isNaN(n));
+        const avgIn = inArr.length ? (inArr.reduce((a, b) => a + b, 0) / inArr.length).toFixed(1) + '°C' : '-';
+        const avgOut = outArr.length ? (outArr.reduce((a, b) => a + b, 0) / outArr.length).toFixed(1) + '°C' : '-';
+        return `
+          <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 text-center">
+            <div class="text-[10px] font-extrabold text-sky-700">ZONA ${z}</div>
+            <div class="text-xs font-mono font-bold text-slate-900 mt-0.5">${avgIn} <span class="text-slate-400">/</span> ${avgOut}</div>
+            <div class="text-[9px] text-slate-500">${list.length} data</div>
+          </div>`;
+      }).join('');
+
       // Recent Activity
       const merged = [
         ...ahuLogs.map((l) => ({ date: l.date, time: l.time, mod: 'AHU', unit: l.unit, status: l.visualOk ? 'GOOD' : 'CHECK', checker: l.checker, ts: l.ts || 0 })),
@@ -1432,7 +1501,7 @@
         ? merged.map((m) => `<tr><td class="px-2 py-2 font-mono">${m.date}</td><td class="px-2 py-2 font-mono">${m.time}</td><td class="px-2 py-2 font-bold">${m.mod}</td><td class="px-2 py-2 font-semibold">${m.unit}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.status === 'NORMAL' || m.status === 'GOOD' || m.status === 'RUNNING' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${m.status}</span></td><td class="px-2 py-2">${m.checker}</td></tr>`).join('')
         : '<tr><td colspan="6" class="py-6 text-slate-400">Belum ada aktivitas hari ini.</td></tr>';
 
-      // Charts
+      // Room Temp Line Chart
       const ctx1 = document.getElementById('roomTempChart').getContext('2d');
       if (roomTempChart) roomTempChart.destroy();
       const lastRooms = [...roomLogs].slice(0, 10).reverse();
@@ -1444,64 +1513,6 @@
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
-
-      // Rata-rata CHWS / CHWR Chiller & Temp IN / OUT AHU per Zona
-      const avgOf = (arr, key) => {
-        const nums = arr.map((item) => parseFloat(item[key])).filter((n) => !isNaN(n));
-        return nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : '-';
-      };
-
-      const chillerZones = ['D', 'E', 'F'];
-      const chillerHtml = chillerZones.map((z) => {
-        const rows = chillerLogs.filter((l) => {
-          const u = String(l.unit || '').toUpperCase();
-          return new RegExp(`\\b${z}\\d*\\b`).test(u) || u.includes(` ${z}`);
-        });
-        const avgChws = avgOf(rows, 'chws');
-        const avgChwr = avgOf(rows, 'chwr');
-        return `
-          <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-2.5 text-center">
-            <div class="text-[10px] font-extrabold uppercase text-indigo-700">Zona ${z}</div>
-            <div class="text-xs font-mono font-bold text-slate-900 mt-1">
-              ${avgChws === '-' ? '-' : avgChws + '°C'} <span class="text-slate-400">/</span> ${avgChwr === '-' ? '-' : avgChwr + '°C'}
-            </div>
-            <div class="text-[10px] text-slate-500 mt-0.5">${rows.length} data</div>
-          </div>`;
-      }).join('');
-
-      const ahuZones = ['2 D', '2 E', '2 F', 'LU'];
-      const ahuHtml = ahuZones.map((z) => {
-        const rows = ahuLogs.filter((l) => String(l.zone || '').toUpperCase() === z);
-        const avgIn = avgOf(rows, 'tempIn');
-        const avgOut = avgOf(rows, 'tempOut');
-        return `
-          <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-2.5 text-center">
-            <div class="text-[10px] font-extrabold uppercase text-sky-700">Zona ${z}</div>
-            <div class="text-xs font-mono font-bold text-slate-900 mt-1">
-              ${avgIn === '-' ? '-' : avgIn + '°C'} <span class="text-slate-400">/</span> ${avgOut === '-' ? '-' : avgOut + '°C'}
-            </div>
-            <div class="text-[10px] text-slate-500 mt-0.5">${rows.length} data</div>
-          </div>`;
-      }).join('');
-
-      const zoneAvgContainer = document.getElementById('zone-avg-container');
-      if (zoneAvgContainer) {
-        zoneAvgContainer.innerHTML = `
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-extrabold uppercase text-indigo-800">Chiller — Rata-rata CHWS / CHWR</span>
-              <span class="text-[10px] font-semibold text-slate-400">Zona D, E, F</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2">${chillerHtml}</div>
-          </div>
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-extrabold uppercase text-sky-800">AHU — Rata-rata Temp. IN / OUT</span>
-              <span class="text-[10px] font-semibold text-slate-400">Zona 2 D, 2 E, 2 F, LU</span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${ahuHtml}</div>
-          </div>`;
-      }
     }
 
     // ==================== AHU ====================
@@ -1670,8 +1681,8 @@
       document.querySelectorAll('.rt-zone-btn').forEach((btn) => {
         const active = btn.dataset.zone === zone;
         btn.className = active
-          ? 'rt-zone-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-sm transition'
-          : 'rt-zone-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+          ? 'rt-zone-btn px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-slate-900 text-white shadow-sm transition'
+          : 'rt-zone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
       });
       renderRoomSelectOptions();
       updateRoomLivePreview();
@@ -1803,7 +1814,6 @@
       `).join('');
       document.getElementById('webhook-url-input').value = webhookUrl;
     }
-
     document.getElementById('user-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('new-user-name').value.trim().toUpperCase();
@@ -1819,7 +1829,6 @@
       renderUsers();
       showToast(`User ${name} (${role}) ditambahkan`, 'success');
     });
-
     window.deleteUser = async (id) => {
       const target = users.find((u) => u.id === id);
       if (target?.role === 'ADMIN' && users.filter((u) => u.role === 'ADMIN').length <= 1) {
@@ -1831,71 +1840,22 @@
       localStorage.setItem('hvac_users', JSON.stringify(users));
       renderUsers();
     };
-
     document.getElementById('save-webhook-btn').addEventListener('click', () => {
       webhookUrl = document.getElementById('webhook-url-input').value.trim();
       localStorage.setItem('hvac_webhook_url', webhookUrl);
       showToast('URL Webhook disimpan!', 'success');
     });
-
     document.getElementById('test-webhook-btn').addEventListener('click', () => {
       const url = document.getElementById('webhook-url-input').value.trim();
       if (!url) {
         showToast('Masukkan URL Webhook terlebih dahulu.', 'warning');
         return;
       }
-      if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
-        showToast('Format URL salah! Pastikan berakhiran /exec', 'error');
-        return;
-      }
-
-      const btn = document.getElementById('test-webhook-btn');
-      const origText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'Menguji...';
-
-      const cbName = '__hvacTestCb_' + Date.now();
-      const script = document.createElement('script');
-      let done = false;
-
-      const cleanup = () => {
-        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-        btn.disabled = false;
-        btn.textContent = origText;
-      };
-
-      const timer = setTimeout(() => {
-        if (done) return;
-        done = true;
-        cleanup();
-        showToast('Timeout! Pastikan Deploy diset ke "Siapa saja (Anyone)" & versi baru.', 'error');
-      }, 10000);
-
-      window[cbName] = (resp) => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        cleanup();
-        if (resp && resp.status === 'active') {
-          showToast('Koneksi BERHASIL! Webhook Google Sheets aktif.', 'success');
-        } else {
-          showToast('URL merespons, tetapi format tidak sesuai Code.gs terbaru.', 'warning');
-        }
-      };
-
-      script.onerror = () => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        cleanup();
-        showToast('Akses ditolak! Pastikan Code.gs sudah di-deploy sebagai Aplikasi Web (Anyone).', 'error');
-      };
-
-      const sep = url.includes('?') ? '&' : '?';
-      script.src = `${url}${sep}callback=${cbName}`;
-      document.body.appendChild(script);
+      webhookUrl = url;
+      localStorage.setItem('hvac_webhook_url', webhookUrl);
+      syncFromGoogleSheets(false);
     });
+
     // ==================== BOOTSTRAP ====================
     function renderAll() {
       renderAhuVisualGrid();

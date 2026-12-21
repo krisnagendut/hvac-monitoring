@@ -1165,6 +1165,28 @@
       return str;
     }
 
+    // Pulihkan angka desimal yang terlanjur diubah Google Sheets menjadi tanggal ISO / nomor seri
+    function cleanSheetNumber(val) {
+      if (val === null || val === undefined || val === '') return '';
+      const str = String(val).trim();
+      // Jika berupa tanggal ISO (contoh: 2026-01-03T17:00:00.000Z)
+      if (str.includes('T') && str.endsWith('Z') && !isNaN(Date.parse(str))) {
+        const d = new Date(str);
+        const day = d.getDate();
+        const month = d.getMonth() + 1;
+        return `${day}.${month}`;
+      }
+      // Jika berupa nomor seri tanggal Google Sheets/Excel (contoh: 46029, 46123)
+      const num = Number(str);
+      if (!isNaN(num) && num >= 40000 && num <= 55000 && Number.isInteger(num)) {
+        const d = new Date(Date.UTC(1899, 11, 30) + num * 86400000);
+        const day = d.getUTCDate();
+        const month = d.getUTCMonth() + 1;
+        return `${day}.${month}`;
+      }
+      return str;
+    }
+
     function exportCSV(filename, headers, rows) {
       const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1207,15 +1229,15 @@
           time: formatSheetTime(r['TIME']),
           zone: String(r['ZONE'] || ''),
           unit: String(r['UNIT'] || ''),
-          tempIn: r['TEMP IN'] ?? '',
-          tempOut: r['TEMP OUT'] ?? '',
-          pressIn: r['PRESS IN'] ?? '',
-          pressOut: r['PRESS OUT'] ?? '',
-          volt: r['VOLT'] ?? '',
-          freq: r['FREQ'] ?? '',
-          r: r['R'] ?? '',
-          s: r['S'] ?? '',
-          t: r['T'] ?? '',
+          tempIn: cleanSheetNumber(r['TEMP IN']),
+          tempOut: cleanSheetNumber(r['TEMP OUT']),
+          pressIn: cleanSheetNumber(r['PRESS IN']),
+          pressOut: cleanSheetNumber(r['PRESS OUT']),
+          volt: cleanSheetNumber(r['VOLT']),
+          freq: cleanSheetNumber(r['FREQ']),
+          r: cleanSheetNumber(r['R']),
+          s: cleanSheetNumber(r['S']),
+          t: cleanSheetNumber(r['T']),
           visual: {
             noise: r['NOISE'] || 'GOOD',
             drain: r['DRAIN'] || 'GOOD',
@@ -1241,13 +1263,13 @@
           time: formatSheetTime(r['TIME']),
           unit: String(r['UNIT'] || ''),
           status: String(r['STATUS'] || 'RUNNING'),
-          chws: r['CHWS'] ?? '',
-          chwr: r['CHWR'] ?? '',
-          evap: r['EVAP PRESS'] ?? '',
-          cond: r['COND PRESS'] ?? '',
-          volt: r['VOLT'] ?? '',
-          amp: r['AMP'] ?? '',
-          rla: r['RLA %'] ?? '',
+          chws: cleanSheetNumber(r['CHWS']),
+          chwr: cleanSheetNumber(r['CHWR']),
+          evap: cleanSheetNumber(r['EVAP PRESS']),
+          cond: cleanSheetNumber(r['COND PRESS']),
+          volt: cleanSheetNumber(r['VOLT']),
+          amp: cleanSheetNumber(r['AMP']),
+          rla: cleanSheetNumber(r['RLA %']),
           remark: String(r['REMARK'] || ''),
           checker: String(r['CHECKER'] || '')
         })).reverse();
@@ -1263,8 +1285,8 @@
           sampling: String(r['SAMPLING'] || 'PAGI'),
           zone: String(r['ZONE'] || ''),
           room: String(r['ROOM'] || ''),
-          temp: Number(r['TEMP (°C)'] || 0),
-          rh: Number(r['RH (%)'] || 0),
+          temp: Number(cleanSheetNumber(r['TEMP (°C)']) || 0),
+          rh: Number(cleanSheetNumber(r['RH (%)']) || 0),
           status: String(r['STATUS'] || 'NORMAL'),
           note: String(r['NOTE'] || ''),
           checker: String(r['CHECKER'] || '')

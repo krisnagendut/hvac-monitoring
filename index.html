@@ -45,6 +45,25 @@
     </div>
   </div>
 
+  <!-- Modal Card Riwayat (Khusus Manager - Read Only) -->
+  <div id="manager-history-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+        <div>
+          <h3 id="manager-history-title" class="text-sm sm:text-base font-extrabold text-slate-900">Riwayat Inspeksi</h3>
+          <p class="text-[11px] text-slate-500">Mode Lihat Saja (Manager)</p>
+        </div>
+        <button type="button" id="close-manager-history-btn" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">Tutup</button>
+      </div>
+      <div class="p-4 overflow-auto flex-1">
+        <table class="data-table w-full text-xs text-center border-collapse">
+          <thead id="manager-history-head" class="bg-slate-100 font-bold"></thead>
+          <tbody id="manager-history-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== LOGIN SCREEN ==================== -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-sky-950">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
@@ -197,22 +216,20 @@
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
               <h3 class="text-sm font-extrabold text-slate-900">Rata-rata Operasional per Zona</h3>
 
-              <!-- Chiller Average CHWS / CHWR -->
               <div class="space-y-2">
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-extrabold uppercase text-indigo-700">CHILLER — RATA-RATA CHWS / CHWR</span>
-                  <span class="text-slate-400">Zona D, E, F</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-extrabold uppercase text-indigo-700">Chiller — Rata-rata CHWS / CHWR</span>
+                  <span class="text-[10px] text-slate-400">Zona D, E, F</span>
                 </div>
-                <div class="grid grid-cols-3 gap-2" id="dashboard-chiller-avg-grid"></div>
+                <div id="avg-chiller-zones" class="grid grid-cols-3 gap-2"></div>
               </div>
 
-              <!-- AHU Average Temp IN / OUT -->
               <div class="space-y-2">
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-extrabold uppercase text-sky-700">AHU — RATA-RATA TEMP. IN / OUT</span>
-                  <span class="text-slate-400">Zona 2 D, 2 E, 2 F, LU</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-extrabold uppercase text-sky-700">AHU — Rata-rata Temp. IN / OUT</span>
+                  <span class="text-[10px] text-slate-400">Zona 2 D, 2 E, 2 F, LU</span>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="dashboard-ahu-avg-grid"></div>
+                <div id="avg-ahu-zones" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
               </div>
             </div>
           </div>
@@ -417,6 +434,7 @@
 
         <!-- ==================== TAB: MONITORING ROOM TEMPERATURE ==================== -->
         <section id="tab-roomtemp" class="hidden space-y-4">
+          <!-- Tab Waktu Sampling (PAGI / SORE) -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -424,7 +442,7 @@
               </div>
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">Waktu Pengambilan Data (Sampling)</h3>
-                <p id="rt-sampling-summary" class="text-xs text-slate-500">Sesi PAGI: 0 ruangan sudah diinput hari ini (merah = sudah diinput)</p>
+                <p id="rt-sampling-summary" class="text-xs text-slate-500">Sesi PAGI: 0 ruangan sudah diinput hari ini</p>
               </div>
             </div>
             <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
@@ -437,6 +455,7 @@
             </div>
           </div>
 
+          <!-- Form Catat Suhu Ruangan -->
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
             <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
               <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -449,6 +468,7 @@
             </div>
 
             <form id="roomtemp-form" class="space-y-4">
+              <!-- Filter 15 Zonasi Area -->
               <div class="space-y-1.5">
                 <span class="block text-[11px] font-bold uppercase text-slate-500">Zonasi Area (15 Zona):</span>
                 <div id="rt-zone-filters" class="flex flex-wrap items-center gap-1.5">
@@ -500,6 +520,7 @@
             </form>
           </div>
 
+          <!-- Riwayat Suhu Ruangan -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-extrabold text-slate-900">Riwayat Monitoring Room Temperature</h3>
@@ -540,7 +561,7 @@
           </div>
 
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
-            <h3 class="text-sm font-extrabold text-slate-900">Google Sheets Webhook URL</h3>
+            <h3 class="text-sm font-extrabold text-slate-900">Google Sheets Webhook URL (Opsional)</h3>
             <div class="flex flex-col sm:flex-row gap-2">
               <input type="url" id="webhook-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono">
               <button type="button" id="save-webhook-btn" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold">Simpan URL</button>
@@ -633,7 +654,7 @@
       { id: 'u42', name: 'ALVIN NURKHOLIK', pin: '2075', role: 'CHECKER' },
       { id: 'u43', name: 'ACENG HERMAWAN', pin: '2051', role: 'CHECKER' },
       { id: 'u44', name: 'IWAN GUNAWAN', pin: '2072', role: 'CHECKER' },
-      { id: 'u45', name: 'NUH IQBAL ARIZKI', pin: '2102', role: 'CHECKER' },
+      { id: 'u45', name: 'NUH  IQBAL ARIZKI', pin: '2102', role: 'CHECKER' },
       { id: 'u46', name: 'MERINDRA AJI', pin: '2056', role: 'CHECKER' },
       { id: 'u47', name: 'LUTFI . H', pin: '2069', role: 'CHECKER' },
       { id: 'u48', name: 'DEDI SURYANTO', pin: '2091', role: 'CHECKER' },
@@ -701,7 +722,7 @@
     ];
 
     const ROOM_CONFIG = {
-      'PUBLIC HALL ATAS GATE 1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+     'PUBLIC HALL ATAS GATE 1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
       'PUBLIC HALL ATAS GATE 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
       'PERKANTORAN  LT 2 RUANG GAPURA (DOD 70)': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
       'PERKANTORAN  LT 2 RUANG TRAVEL (DOD 68)': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
@@ -1149,56 +1170,83 @@
 
     function formatSheetDate(val) {
       if (!val) return '';
-      const str = String(val);
-      if (str.includes('T') && !isNaN(Date.parse(str))) {
-        return new Date(str).toLocaleDateString('id-ID');
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const dd = String(d.getDate()).padStart(2, '0');
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          return `${dd}/${mm}/${d.getFullYear()}`;
+        }
       }
-      return str;
+      return s;
     }
 
     function formatSheetTime(val) {
       if (!val) return '';
-      const str = String(val);
-      if (str.includes('T') && !isNaN(Date.parse(str))) {
-        return new Date(str).toTimeString().slice(0, 5);
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const hh = String(d.getHours()).padStart(2, '0');
+          const min = String(d.getMinutes()).padStart(2, '0');
+          return `${hh}:${min}`;
+        }
       }
-      return str;
+      return s;
     }
 
-    // Pulihkan angka desimal yang terlanjur diubah Google Sheets menjadi tanggal ISO / nomor seri
     function cleanSheetNumber(val) {
       if (val === null || val === undefined || val === '') return '';
-      const str = String(val).trim();
-      // Jika berupa tanggal ISO (contoh: 2026-01-03T17:00:00.000Z)
-      if (str.includes('T') && str.endsWith('Z') && !isNaN(Date.parse(str))) {
-        const d = new Date(str);
-        const day = d.getDate();
-        const month = d.getMonth() + 1;
-        return `${day}.${month}`;
+      let s = String(val).trim().replace(/^'/, '');
+
+      // Jika ISO date UTC (mis. 2026-06-10T17:00:00.000Z), konversi balik ke DD.MM (desimal)
+      if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const wib = new Date(d.getTime() + 7 * 3600 * 1000);
+          return `${wib.getUTCDate()}.${wib.getUTCMonth() + 1}`;
+        }
       }
-      // Bersihkan format ribuan Indonesia (contoh: "46.029,00" -> "46029")
-      let normalized = str;
-      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
-        normalized = str.replace(/\./g, '').replace(',', '.');
-      } else if (str.includes(',') && !str.includes('.')) {
-        // Ubah desimal koma Indonesia (contoh: "23,4" -> "23.4")
-        normalized = str.replace(',', '.');
+
+      // Tangani format ribuan Indonesia seperti "46.029,00" -> 46029
+      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (/^\d+,\d+$/.test(s)) {
+        // Desimal Indonesia seperti "23,4" -> "23.4"
+        s = s.replace(',', '.');
       }
-      // Jika berupa nomor seri tanggal Google Sheets/Excel (contoh: 46029, 46123)
-      const num = Number(normalized);
-      if (!isNaN(num) && num >= 40000 && num <= 55000 && Number.isInteger(num)) {
-        const d = new Date(Date.UTC(1899, 11, 30) + num * 86400000);
-        const day = d.getUTCDate();
-        const month = d.getUTCMonth() + 1;
-        return `${day}.${month}`;
+
+      // Jika nomor seri tanggal Excel/Sheets (kisaran 45000 - 48000)
+      if (/^\d+(\.\d+)?$/.test(s)) {
+        const n = parseFloat(s);
+        if (n >= 45000 && n <= 48000) {
+          const base = Date.UTC(1899, 11, 30);
+          const d = new Date(base + Math.round(n) * 86400000);
+          return `${d.getUTCDate()}.${d.getUTCMonth() + 1}`;
+        }
+        return s;
       }
-      return normalized;
+
+      // Fallback: bersihkan teks tambahan selain angka, titik, dan minus
+      const cleaned = s.replace(/[^0-9.\-]/g, '');
+      return cleaned || s;
     }
 
-    function parseTempNum(val) {
-      const cleaned = cleanSheetNumber(val);
-      const n = parseFloat(String(cleaned).replace(/[^\d.-]/g, ''));
-      return isNaN(n) ? 0 : n;
+    function parseLogTimestamp(dateStr, timeStr) {
+      if (!dateStr) return 0;
+      const dParts = String(dateStr).split('/');
+      if (dParts.length !== 3) return 0;
+      const day = parseInt(dParts[0], 10);
+      const month = parseInt(dParts[1], 10) - 1;
+      const year = parseInt(dParts[2], 10);
+      let hh = 0, mm = 0;
+      if (timeStr) {
+        const tParts = String(timeStr).split(':');
+        hh = parseInt(tParts[0], 10) || 0;
+        mm = parseInt(tParts[1], 10) || 0;
+      }
+      return new Date(year, month, day, hh, mm).getTime();
     }
 
     function exportCSV(filename, headers, rows) {
@@ -1236,75 +1284,89 @@
       }
 
       if (Array.isArray(resp.ahu)) {
-        ahuLogs = resp.ahu.map((r, i) => ({
-          id: 'ahu_gs_' + i,
-          ts: Date.now() - i,
-          date: formatSheetDate(r['DATE']),
-          time: formatSheetTime(r['TIME']),
-          zone: String(r['ZONE'] || ''),
-          unit: String(r['UNIT'] || ''),
-          tempIn: cleanSheetNumber(r['TEMP IN']),
-          tempOut: cleanSheetNumber(r['TEMP OUT']),
-          pressIn: cleanSheetNumber(r['PRESS IN']),
-          pressOut: cleanSheetNumber(r['PRESS OUT']),
-          volt: cleanSheetNumber(r['VOLT']),
-          freq: cleanSheetNumber(r['FREQ']),
-          r: cleanSheetNumber(r['R']),
-          s: cleanSheetNumber(r['S']),
-          t: cleanSheetNumber(r['T']),
-          visual: {
-            noise: r['NOISE'] || 'GOOD',
-            drain: r['DRAIN'] || 'GOOD',
-            coverAhu: r['COVER AHU'] || 'GOOD',
-            envHygiene: r['ENV HYGIENE'] || 'GOOD',
-            filter: r['FILTER'] || 'GOOD',
-            vBelt: r['V-BELT'] || 'GOOD',
-            damperCond: r['DAMPER COND'] || 'GOOD',
-            damperOp: r['DAMPER OP'] || 'YES'
-          },
-          visualOk: r['NOISE'] !== 'BAD' && r['DRAIN'] !== 'BAD' && r['FILTER'] !== 'BAD' && r['DAMPER OP'] !== 'NO',
-          remark: String(r['REMARK'] || ''),
-          checker: String(r['CHECKER'] || '')
-        })).reverse();
+        ahuLogs = resp.ahu.map((r, i) => {
+          const dt = formatSheetDate(r['DATE']);
+          const tm = formatSheetTime(r['TIME']);
+          return {
+            id: 'ahu_gs_' + i,
+            ts: parseLogTimestamp(dt, tm) || (Date.now() - i),
+            date: dt,
+            time: tm,
+            zone: String(r['ZONE'] || ''),
+            unit: String(r['UNIT'] || ''),
+            tempIn: cleanSheetNumber(r['TEMP IN']),
+            tempOut: cleanSheetNumber(r['TEMP OUT']),
+            pressIn: cleanSheetNumber(r['PRESS IN']),
+            pressOut: cleanSheetNumber(r['PRESS OUT']),
+            volt: cleanSheetNumber(r['VOLT']),
+            freq: cleanSheetNumber(r['FREQ']),
+            r: cleanSheetNumber(r['R']),
+            s: cleanSheetNumber(r['S']),
+            t: cleanSheetNumber(r['T']),
+            visual: {
+              noise: r['NOISE'] || 'GOOD',
+              drain: r['DRAIN'] || 'GOOD',
+              coverAhu: r['COVER AHU'] || 'GOOD',
+              envHygiene: r['ENV HYGIENE'] || 'GOOD',
+              filter: r['FILTER'] || 'GOOD',
+              vBelt: r['V-BELT'] || 'GOOD',
+              damperCond: r['DAMPER COND'] || 'GOOD',
+              damperOp: r['DAMPER OP'] || 'YES'
+            },
+            visualOk: r['NOISE'] !== 'BAD' && r['DRAIN'] !== 'BAD' && r['FILTER'] !== 'BAD' && r['DAMPER OP'] !== 'NO',
+            remark: String(r['REMARK'] || ''),
+            checker: String(r['CHECKER'] || '')
+          };
+        }).sort((a, b) => b.ts - a.ts);
         localStorage.setItem('hvac_ahu_logs', JSON.stringify(ahuLogs));
       }
 
       if (Array.isArray(resp.chiller)) {
-        chillerLogs = resp.chiller.map((r, i) => ({
-          id: 'ch_gs_' + i,
-          ts: Date.now() - i,
-          date: formatSheetDate(r['DATE']),
-          time: formatSheetTime(r['TIME']),
-          unit: String(r['UNIT'] || ''),
-          status: String(r['STATUS'] || 'RUNNING'),
-          chws: cleanSheetNumber(r['CHWS']),
-          chwr: cleanSheetNumber(r['CHWR']),
-          evap: cleanSheetNumber(r['EVAP PRESS']),
-          cond: cleanSheetNumber(r['COND PRESS']),
-          volt: cleanSheetNumber(r['VOLT']),
-          amp: cleanSheetNumber(r['AMP']),
-          rla: cleanSheetNumber(r['RLA %']),
-          remark: String(r['REMARK'] || ''),
-          checker: String(r['CHECKER'] || '')
-        })).reverse();
+        chillerLogs = resp.chiller.map((r, i) => {
+          const dt = formatSheetDate(r['DATE']);
+          const tm = formatSheetTime(r['TIME']);
+          return {
+            id: 'ch_gs_' + i,
+            ts: parseLogTimestamp(dt, tm) || (Date.now() - i),
+            date: dt,
+            time: tm,
+            unit: String(r['UNIT'] || ''),
+            status: String(r['STATUS'] || 'RUNNING'),
+            chws: cleanSheetNumber(r['CHWS']),
+            chwr: cleanSheetNumber(r['CHWR']),
+            evap: cleanSheetNumber(r['EVAP PRESS']),
+            cond: cleanSheetNumber(r['COND PRESS']),
+            volt: cleanSheetNumber(r['VOLT']),
+            amp: cleanSheetNumber(r['AMP']),
+            rla: cleanSheetNumber(r['RLA %']),
+            remark: String(r['REMARK'] || ''),
+            checker: String(r['CHECKER'] || '')
+          };
+        }).sort((a, b) => b.ts - a.ts);
         localStorage.setItem('hvac_chiller_logs', JSON.stringify(chillerLogs));
       }
 
       if (Array.isArray(resp.roomtemp)) {
-        roomLogs = resp.roomtemp.map((r, i) => ({
-          id: 'rt_gs_' + i,
-          ts: Date.now() - i,
-          date: formatSheetDate(r['DATE']),
-          time: formatSheetTime(r['TIME']),
-          sampling: String(r['SAMPLING'] || 'PAGI'),
-          zone: String(r['ZONE'] || ''),
-          room: String(r['ROOM'] || ''),
-          temp: parseTempNum(r['TEMP (°C)']),
-          rh: parseTempNum(r['RH (%)']),
-          status: String(r['STATUS'] || 'NORMAL'),
-          note: String(r['NOTE'] || ''),
-          checker: String(r['CHECKER'] || '')
-        })).reverse();
+        roomLogs = resp.roomtemp.map((r, i) => {
+          const dt = formatSheetDate(r['DATE']);
+          const tm = formatSheetTime(r['TIME']);
+          const tempVal = parseFloat(cleanSheetNumber(r['TEMP (°C)']));
+          const rhVal = parseFloat(cleanSheetNumber(r['RH (%)']));
+          return {
+            id: 'rt_gs_' + i,
+            ts: parseLogTimestamp(dt, tm) || (Date.now() - i),
+            date: dt,
+            time: tm,
+            sampling: String(r['SAMPLING'] || 'PAGI'),
+            zone: String(r['ZONE'] || ''),
+            room: String(r['ROOM'] || ''),
+            temp: isNaN(tempVal) ? 0 : tempVal,
+            rh: isNaN(rhVal) ? 0 : rhVal,
+            status: String(r['STATUS'] || 'NORMAL'),
+            note: String(r['NOTE'] || ''),
+            checker: String(r['CHECKER'] || '')
+          };
+        }).sort((a, b) => b.ts - a.ts);
         localStorage.setItem('hvac_room_logs', JSON.stringify(roomLogs));
       }
 
@@ -1313,7 +1375,8 @@
       if (!silent) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
     }
 
-    function syncViaJsonp(silent = false, btn = null) {
+    function syncViaJSONP(silent = false) {
+      const btn = document.getElementById('sync-cloud-btn');
       const cbName = '__hvacSyncCb_' + Date.now();
       const script = document.createElement('script');
       let done = false;
@@ -1328,8 +1391,8 @@
         if (done) return;
         done = true;
         cleanup();
-        if (!silent) showToast('Gagal sinkronisasi (timeout). Cek koneksi internet / URL Webhook.', 'error');
-      }, 12000);
+        if (!silent) showToast('Gagal sinkronisasi (timeout). Cek URL Webhook.', 'error');
+      }, 15000);
 
       window[cbName] = (resp) => {
         if (done) return;
@@ -1342,6 +1405,7 @@
       script.onerror = () => {
         if (done) return;
         done = true;
+        clearTimeout(timer);
         cleanup();
         if (!silent) showToast('Gagal terhubung ke Google Sheets.', 'error');
       };
@@ -1356,15 +1420,12 @@
         if (!silent) showToast('URL Webhook belum diatur oleh Admin.', 'warning');
         return;
       }
-
       const btn = document.getElementById('sync-cloud-btn');
       if (btn) btn.disabled = true;
 
       const sep = webhookUrl.includes('?') ? '&' : '?';
-      const url = `${webhookUrl}${sep}action=getAll&_t=${Date.now()}`;
-
       try {
-        const res = await fetch(url, { redirect: 'follow' });
+        const res = await fetch(`${webhookUrl}${sep}action=getAll`, { redirect: 'follow' });
         const text = await res.text();
         if (!text.trim().startsWith('<')) {
           const resp = JSON.parse(text);
@@ -1373,10 +1434,9 @@
           return;
         }
       } catch (e) {
-        // Jika fetch gagal (CORS/browser HP), otomatis gunakan JSONP
+        // Fallback otomatis ke JSONP jika fetch diblokir CORS
       }
-
-      syncViaJsonp(silent, btn);
+      syncViaJSONP(silent);
     }
 
     document.getElementById('sync-cloud-btn')?.addEventListener('click', () => {
@@ -1419,9 +1479,7 @@
     function navigateTo(tab) {
       if (!currentSession) return;
       const allowed = ROLE_ALLOWED_TABS[currentSession.role] || [];
-      if (!allowed.includes(tab)) {
-        tab = allowed[0];
-      }
+      if (!allowed.includes(tab)) tab = allowed[0];
       activeTab = tab;
 
       const meta = {
@@ -1455,20 +1513,89 @@
       if (tab === 'roomtemp') { renderRoomSelectOptions(); updateRoomLivePreview(); }
     }
 
+    function openModuleFromDashboard(tabName) {
+      if (!currentSession) return;
+      const allowed = ROLE_ALLOWED_TABS[currentSession.role] || [];
+
+      if (currentSession.role === 'MANAGER') {
+        openManagerHistoryModal(tabName);
+        return;
+      }
+
+      if (!allowed.includes(tabName)) {
+        showToast('Role Anda tidak memiliki akses ke modul ini.', 'warning');
+        return;
+      }
+      navigateTo(tabName);
+      setTimeout(() => {
+        const tableMap = {
+          ahu: 'ahu-history-body',
+          chiller: 'chiller-history-body',
+          roomtemp: 'room-history-body'
+        };
+        const target = document.getElementById(tableMap[tabName]);
+        if (target) {
+          target.closest('.bg-white')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 150);
+    }
+
+    function openManagerHistoryModal(tabName) {
+      const modal = document.getElementById('manager-history-modal');
+      const titleEl = document.getElementById('manager-history-title');
+      const headEl = document.getElementById('manager-history-head');
+      const bodyEl = document.getElementById('manager-history-body');
+
+      if (tabName === 'ahu') {
+        titleEl.textContent = 'Riwayat Inspeksi AHU';
+        headEl.innerHTML = '<tr><th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">UNIT</th><th class="px-2 py-2">T.IN/OUT</th><th class="px-2 py-2">P.IN/OUT</th><th class="px-2 py-2">V / Hz</th><th class="px-2 py-2">R/S/T</th><th class="px-2 py-2">VISUAL</th><th class="px-2 py-2">CHECKER</th></tr>';
+        bodyEl.innerHTML = ahuLogs.length
+          ? ahuLogs.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.unit}</td><td class="px-2 py-2 font-mono">${l.tempIn}/${l.tempOut}</td><td class="px-2 py-2 font-mono">${l.pressIn}/${l.pressOut}</td><td class="px-2 py-2 font-mono">${l.volt}V/${l.freq}Hz</td><td class="px-2 py-2 font-mono">${l.r}/${l.s}/${l.t}</td><td class="px-2 py-2 font-bold ${l.visualOk ? 'text-emerald-600' : 'text-red-600'}">${l.visualOk ? 'GOOD' : 'CHECK'}</td><td class="px-2 py-2">${l.checker}</td></tr>`).join('')
+          : '<tr><td colspan="9" class="py-6 text-slate-400">Belum ada data AHU.</td></tr>';
+      } else if (tabName === 'chiller') {
+        titleEl.textContent = 'Riwayat Inspeksi Chiller';
+        headEl.innerHTML = '<tr><th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">UNIT</th><th class="px-2 py-2">STATUS</th><th class="px-2 py-2">CHWS/CHWR</th><th class="px-2 py-2">EVAP/COND</th><th class="px-2 py-2">RLA%</th><th class="px-2 py-2">CHECKER</th></tr>';
+        bodyEl.innerHTML = chillerLogs.length
+          ? chillerLogs.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.unit}</td><td class="px-2 py-2 font-bold">${l.status}</td><td class="px-2 py-2 font-mono">${l.chws}/${l.chwr}</td><td class="px-2 py-2 font-mono">${l.evap}/${l.cond}</td><td class="px-2 py-2 font-mono">${l.rla}%</td><td class="px-2 py-2">${l.checker}</td></tr>`).join('')
+          : '<tr><td colspan="8" class="py-6 text-slate-400">Belum ada data Chiller.</td></tr>';
+      } else if (tabName === 'roomtemp') {
+        titleEl.textContent = 'Riwayat Monitoring Room Temperature';
+        headEl.innerHTML = '<tr><th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">SAMPLING</th><th class="px-2 py-2">ZONA</th><th class="px-2 py-2">RUANGAN</th><th class="px-2 py-2">SUHU (°C)</th><th class="px-2 py-2">RH (%)</th><th class="px-2 py-2">STATUS</th><th class="px-2 py-2">CHECKER</th></tr>';
+        bodyEl.innerHTML = roomLogs.length
+          ? roomLogs.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.sampling}</td><td class="px-2 py-2 font-bold">${l.zone}</td><td class="px-2 py-2 text-left font-semibold">${l.room}</td><td class="px-2 py-2 font-mono font-bold">${l.temp}</td><td class="px-2 py-2 font-mono">${l.rh}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'NORMAL' ? 'bg-emerald-100 text-emerald-700' : l.status === 'WARNING' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}">${l.status}</span></td><td class="px-2 py-2">${l.checker}</td></tr>`).join('')
+          : '<tr><td colspan="9" class="py-6 text-slate-400">Belum ada data suhu ruangan.</td></tr>';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('close-manager-history-btn')?.addEventListener('click', () => {
+      const modal = document.getElementById('manager-history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    document.getElementById('manager-history-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'manager-history-modal') {
+        e.currentTarget.classList.add('hidden');
+        e.currentTarget.classList.remove('flex');
+      }
+    });
+
     document.getElementById('login-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('login-username').value.trim().toUpperCase();
       const pin = document.getElementById('login-pin').value.trim();
-      const found = users.find((u) => u.name.toUpperCase() === name && String(u.pin) === pin);
+      const found = users.find((u) => u.name.trim().toUpperCase() === name && String(u.pin) === pin);
       if (!found) {
         showToast('Username atau PIN salah!', 'error');
         return;
       }
-      currentSession = { name: found.name, role: found.role };
+      currentSession = { name: found.name.trim(), role: found.role };
       localStorage.setItem('hvac_session', JSON.stringify(currentSession));
       document.getElementById('login-pin').value = '';
       enterApp();
-      showToast(`Selamat datang, ${found.name} (${found.role})`, 'success');
+      showToast(`Selamat datang, ${currentSession.name} (${found.role})`, 'success');
     });
 
     async function doLogout() {
@@ -1497,20 +1624,12 @@
     }
 
     // ==================== DASHBOARD ====================
-    function getChillerZoneFromUnit(unitName) {
-      const upper = String(unitName || '').toUpperCase();
-      if (upper.includes(' D')) return 'D';
-      if (upper.includes(' E')) return 'E';
-      if (upper.includes(' F')) return 'F';
-      return '-';
-    }
-
     function renderDashboard() {
       const today = new Date().toLocaleDateString('id-ID');
       const ahuToday = ahuLogs.filter((l) => l.date === today).length;
       const chillerToday = chillerLogs.filter((l) => l.date === today).length;
-      const validTemps = roomLogs.map((r) => parseFloat(r.temp)).filter((n) => !isNaN(n) && n > 0);
-      const avgTemp = validTemps.length ? (validTemps.reduce((s, t) => s + t, 0) / validTemps.length).toFixed(1) : '-';
+      const validRooms = roomLogs.filter((r) => !isNaN(Number(r.temp)) && Number(r.temp) > 0);
+      const avgTemp = validRooms.length ? (validRooms.reduce((s, r) => s + Number(r.temp), 0) / validRooms.length).toFixed(1) : '-';
       const abnormal = roomLogs.filter((r) => r.status !== 'NORMAL').length;
 
       document.getElementById('kpi-ahu').textContent = ahuToday;
@@ -1518,49 +1637,60 @@
       document.getElementById('kpi-avg-temp').textContent = avgTemp === '-' ? '-°C' : `${avgTemp}°C`;
       document.getElementById('kpi-abnormal').textContent = abnormal;
 
+      // Rata-rata CHWS / CHWR Chiller per Zona (D, E, F)
       const chillerZones = ['D', 'E', 'F'];
-      document.getElementById('dashboard-chiller-avg-grid').innerHTML = chillerZones.map((z) => {
-        const list = chillerLogs.filter((l) => getChillerZoneFromUnit(l.unit) === z);
-        const chwsArr = list.map((l) => parseFloat(l.chws)).filter((n) => !isNaN(n));
-        const chwrArr = list.map((l) => parseFloat(l.chwr)).filter((n) => !isNaN(n));
-        const avgS = chwsArr.length ? (chwsArr.reduce((a, b) => a + b, 0) / chwsArr.length).toFixed(1) + '°C' : '-';
-        const avgR = chwrArr.length ? (chwrArr.reduce((a, b) => a + b, 0) / chwrArr.length).toFixed(1) + '°C' : '-';
-        return `
-          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-center">
-            <div class="text-[10px] font-extrabold text-indigo-700">ZONA ${z}</div>
-            <div class="text-xs font-mono font-bold text-slate-900 mt-0.5">${avgS} <span class="text-slate-400">/</span> ${avgR}</div>
-            <div class="text-[9px] text-slate-500">${list.length} data</div>
-          </div>`;
+      document.getElementById('avg-chiller-zones').innerHTML = chillerZones.map((z) => {
+        const items = chillerLogs.filter((l) => {
+          const u = String(l.unit || '').toUpperCase();
+          return u.includes(` ${z}`);
+        });
+        const wsVals = items.map((l) => parseFloat(l.chws)).filter((n) => !isNaN(n) && n > 0 && n < 100);
+        const wrVals = items.map((l) => parseFloat(l.chwr)).filter((n) => !isNaN(n) && n > 0 && n < 100);
+        const avgS = wsVals.length ? (wsVals.reduce((a, b) => a + b, 0) / wsVals.length).toFixed(1) + '°C' : '-';
+        const avgR = wrVals.length ? (wrVals.reduce((a, b) => a + b, 0) / wrVals.length).toFixed(1) + '°C' : '-';
+        return `<div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-center">
+          <div class="text-[10px] font-extrabold text-indigo-700">ZONA ${z}</div>
+          <div class="text-xs font-mono font-extrabold text-slate-900 mt-1">${avgS} <span class="text-slate-400 font-normal">/</span> ${avgR}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${items.length} data</div>
+        </div>`;
       }).join('');
 
+      // Rata-rata Temp. IN / OUT AHU per Zona (2 D, 2 E, 2 F, LU)
       const ahuZones = ['2 D', '2 E', '2 F', 'LU'];
-      document.getElementById('dashboard-ahu-avg-grid').innerHTML = ahuZones.map((z) => {
-        const list = ahuLogs.filter((l) => l.zone === z);
-        const inArr = list.map((l) => parseFloat(l.tempIn)).filter((n) => !isNaN(n));
-        const outArr = list.map((l) => parseFloat(l.tempOut)).filter((n) => !isNaN(n));
-        const avgIn = inArr.length ? (inArr.reduce((a, b) => a + b, 0) / inArr.length).toFixed(1) + '°C' : '-';
-        const avgOut = outArr.length ? (outArr.reduce((a, b) => a + b, 0) / outArr.length).toFixed(1) + '°C' : '-';
-        return `
-          <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 text-center">
-            <div class="text-[10px] font-extrabold text-sky-700">ZONA ${z}</div>
-            <div class="text-xs font-mono font-bold text-slate-900 mt-0.5">${avgIn} <span class="text-slate-400">/</span> ${avgOut}</div>
-            <div class="text-[9px] text-slate-500">${list.length} data</div>
-          </div>`;
+      document.getElementById('avg-ahu-zones').innerHTML = ahuZones.map((z) => {
+        const items = ahuLogs.filter((l) => String(l.zone || '').toUpperCase() === z);
+        const inVals = items.map((l) => parseFloat(l.tempIn)).filter((n) => !isNaN(n) && n > 0 && n < 100);
+        const outVals = items.map((l) => parseFloat(l.tempOut)).filter((n) => !isNaN(n) && n > 0 && n < 100);
+        const avgIn = inVals.length ? (inVals.reduce((a, b) => a + b, 0) / inVals.length).toFixed(1) + '°C' : '-';
+        const avgOut = outVals.length ? (outVals.reduce((a, b) => a + b, 0) / outVals.length).toFixed(1) + '°C' : '-';
+        return `<div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 text-center">
+          <div class="text-[10px] font-extrabold text-sky-700">ZONA ${z}</div>
+          <div class="text-xs font-mono font-extrabold text-slate-900 mt-1">${avgIn} <span class="text-slate-400 font-normal">/</span> ${avgOut}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${items.length} data</div>
+        </div>`;
       }).join('');
 
+      // Aktivitas Terbaru (diurutkan berdasarkan tanggal & jam harian)
       const merged = [
-        ...ahuLogs.map((l) => ({ date: l.date, time: l.time, mod: 'AHU', unit: l.unit, status: l.visualOk ? 'GOOD' : 'CHECK', checker: l.checker, ts: l.ts || 0 })),
-        ...chillerLogs.map((l) => ({ date: l.date, time: l.time, mod: 'CHILLER', unit: l.unit, status: l.status, checker: l.checker, ts: l.ts || 0 })),
-        ...roomLogs.map((l) => ({ date: l.date, time: l.time, mod: 'ROOM TEMP', unit: `${l.room} (${l.sampling})`, status: l.status, checker: l.checker, ts: l.ts || 0 }))
-      ].sort((a, b) => b.ts - a.ts).slice(0, 10);
+        ...ahuLogs.map((l) => ({ date: l.date, time: l.time, mod: 'AHU', targetTab: 'ahu', unit: l.unit, status: l.visualOk ? 'GOOD' : 'CHECK', checker: l.checker, ts: parseLogTimestamp(l.date, l.time) || l.ts || 0 })),
+        ...chillerLogs.map((l) => ({ date: l.date, time: l.time, mod: 'CHILLER', targetTab: 'chiller', unit: l.unit, status: l.status, checker: l.checker, ts: parseLogTimestamp(l.date, l.time) || l.ts || 0 })),
+        ...roomLogs.map((l) => ({ date: l.date, time: l.time, mod: 'ROOM TEMP', targetTab: 'roomtemp', unit: `${l.room} (${l.sampling})`, status: l.status, checker: l.checker, ts: parseLogTimestamp(l.date, l.time) || l.ts || 0 }))
+      ].sort((a, b) => b.ts - a.ts).slice(0, 12);
 
       document.getElementById('recent-activity-body').innerHTML = merged.length
-        ? merged.map((m) => `<tr><td class="px-2 py-2 font-mono">${m.date}</td><td class="px-2 py-2 font-mono">${m.time}</td><td class="px-2 py-2 font-bold">${m.mod}</td><td class="px-2 py-2 font-semibold">${m.unit}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.status === 'NORMAL' || m.status === 'GOOD' || m.status === 'RUNNING' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${m.status}</span></td><td class="px-2 py-2">${m.checker}</td></tr>`).join('')
+        ? merged.map((m) => {
+            const canOpen = currentSession?.role === 'MANAGER' || (ROLE_ALLOWED_TABS[currentSession?.role] || []).includes(m.targetTab);
+            const modBtn = canOpen
+              ? `<button type="button" onclick="openModuleFromDashboard('${m.targetTab}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-extrabold text-[11px] transition cursor-pointer" title="Lihat riwayat ${m.mod}">${m.mod} ↗</button>`
+              : `<span class="font-bold text-slate-700">${m.mod}</span>`;
+            return `<tr><td class="px-2 py-2 font-mono">${m.date}</td><td class="px-2 py-2 font-mono">${m.time}</td><td class="px-2 py-2">${modBtn}</td><td class="px-2 py-2 font-semibold">${m.unit}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.status === 'NORMAL' || m.status === 'GOOD' || m.status === 'RUNNING' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${m.status}</span></td><td class="px-2 py-2">${m.checker}</td></tr>`;
+          }).join('')
         : '<tr><td colspan="6" class="py-6 text-slate-400">Belum ada aktivitas hari ini.</td></tr>';
 
+      // Chart Tren Suhu Ruangan
       const ctx1 = document.getElementById('roomTempChart').getContext('2d');
       if (roomTempChart) roomTempChart.destroy();
-      const lastRooms = [...roomLogs].slice(0, 10).reverse();
+      const lastRooms = [...validRooms].slice(0, 10).reverse();
       roomTempChart = new Chart(ctx1, {
         type: 'line',
         data: {
@@ -1875,7 +2005,7 @@
       const name = document.getElementById('new-user-name').value.trim().toUpperCase();
       const pin = document.getElementById('new-user-pin').value.trim();
       const role = document.getElementById('new-user-role').value;
-      if (users.some((u) => u.name.toUpperCase() === name)) {
+      if (users.some((u) => u.name.trim().toUpperCase() === name)) {
         showToast('Username sudah ada!', 'warning');
         return;
       }
@@ -1901,15 +2031,28 @@
       localStorage.setItem('hvac_webhook_url', webhookUrl);
       showToast('URL Webhook disimpan!', 'success');
     });
-    document.getElementById('test-webhook-btn').addEventListener('click', () => {
+    document.getElementById('test-webhook-btn').addEventListener('click', async () => {
       const url = document.getElementById('webhook-url-input').value.trim();
       if (!url) {
         showToast('Masukkan URL Webhook terlebih dahulu.', 'warning');
         return;
       }
-      webhookUrl = url;
-      localStorage.setItem('hvac_webhook_url', webhookUrl);
-      syncFromGoogleSheets(false);
+      try {
+        const res = await fetch(url, { redirect: 'follow' });
+        const text = await res.text();
+        if (text.trim().startsWith('<')) {
+          showToast('Akses ditolak! Pastikan Deploy diatur ke "Siapa saja (Anyone)".', 'error');
+          return;
+        }
+        const data = JSON.parse(text);
+        if (data.status === 'active') {
+          showToast('Koneksi berhasil! Webhook Google Sheets aktif.', 'success');
+        } else {
+          showToast('URL merespons, tetapi format tidak sesuai Code.gs.', 'warning');
+        }
+      } catch (err) {
+        showToast('Gagal terhubung. Pastikan URL berakhiran /exec dan internet aktif.', 'error');
+      }
     });
 
     // ==================== BOOTSTRAP ====================

@@ -236,9 +236,9 @@
 
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <h3 class="text-sm font-extrabold text-slate-900 mb-3">Aktivitas Terbaru</h3>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto max-h-96 overflow-y-auto border border-slate-200 rounded-xl">
               <table class="data-table w-full text-xs text-center border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
+                <thead class="bg-slate-100 text-slate-800 font-bold sticky top-0 z-10 shadow-sm">
                   <tr>
                     <th class="px-3 py-2">TANGGAL</th>
                     <th class="px-3 py-2">JAM</th>
@@ -722,6 +722,24 @@
     ];
 
     const ROOM_CONFIG = {
+      'PUBLIC HALL ATAS GATE 1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL ATAS GATE 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'CHECK IN HALL GATE 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'MUSHOLLA PUBLIC HALL ATAS D': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D3': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D4': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D5': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D6': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BOARDING D7': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL BAWAH GATE 1': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'PUBLIC HALL BAWAH GATE 2': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'BAGGAGE CLAIM ANTARA NO. 1 S/D 4': { zone: 'Area Kedatangan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.1': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.2': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      'AREA 1.3': { zone: 'Ruang Control BHS D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
+      const ROOM_CONFIG = {
      'PUBLIC HALL ATAS GATE 1': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
       'PUBLIC HALL ATAS GATE 2': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
       'PERKANTORAN  LT 2 RUANG GAPURA (DOD 70)': { zone: 'Area Keberangkatan D', min: 18, max: 24, rhMin: 40, rhMax: 65 },
@@ -1630,7 +1648,7 @@
       const chillerToday = chillerLogs.filter((l) => l.date === today).length;
       const validRooms = roomLogs.filter((r) => !isNaN(Number(r.temp)) && Number(r.temp) > 0);
       const avgTemp = validRooms.length ? (validRooms.reduce((s, r) => s + Number(r.temp), 0) / validRooms.length).toFixed(1) : '-';
-      const abnormal = roomLogs.filter((r) => r.status !== 'NORMAL').length;
+      const abnormal = roomLogs.filter((r) => r.date === today && r.status !== 'NORMAL').length;
 
       document.getElementById('kpi-ahu').textContent = ahuToday;
       document.getElementById('kpi-chiller').textContent = chillerToday;
@@ -1675,7 +1693,7 @@
         ...ahuLogs.map((l) => ({ date: l.date, time: l.time, mod: 'AHU', targetTab: 'ahu', unit: l.unit, status: l.visualOk ? 'GOOD' : 'CHECK', checker: l.checker, ts: parseLogTimestamp(l.date, l.time) || l.ts || 0 })),
         ...chillerLogs.map((l) => ({ date: l.date, time: l.time, mod: 'CHILLER', targetTab: 'chiller', unit: l.unit, status: l.status, checker: l.checker, ts: parseLogTimestamp(l.date, l.time) || l.ts || 0 })),
         ...roomLogs.map((l) => ({ date: l.date, time: l.time, mod: 'ROOM TEMP', targetTab: 'roomtemp', unit: `${l.room} (${l.sampling})`, status: l.status, checker: l.checker, ts: parseLogTimestamp(l.date, l.time) || l.ts || 0 }))
-      ].sort((a, b) => b.ts - a.ts).slice(0, 12);
+      ].sort((a, b) => b.ts - a.ts).slice(0, 50);
 
       document.getElementById('recent-activity-body').innerHTML = merged.length
         ? merged.map((m) => {

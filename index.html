@@ -26,6 +26,26 @@
     body { background-color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
     .data-table th, .data-table td { border: 1px solid #cbd5e1; white-space: nowrap; }
+    @media print {
+      #desktop-sidebar, #mobile-nav, header, .no-print, #toast-container, #confirm-modal, #manager-history-modal {
+        display: none !important;
+      }
+      body, #main-wrapper, main {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      #print-report-area {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .data-table th, .data-table td {
+        font-size: 10px !important;
+        padding: 4px 6px !important;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
@@ -142,6 +162,10 @@
         <button data-nav="roomtemp" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
           <i data-lucide="thermometer" class="w-4 h-4"></i>
           <span>Room Temperature</span>
+        </button>
+        <button data-nav="report" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Cetak Laporan</span>
         </button>
         <button data-nav="users" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
           <i data-lucide="users" class="w-4 h-4"></i>
@@ -538,6 +562,68 @@
                   </tr>
                 </thead>
                 <tbody id="room-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: CETAK LAPORAN ==================== -->
+        <section id="tab-report" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Filter Laporan Inspeksi & Monitoring</h3>
+                <p class="text-xs text-slate-500">Pilih jenis riwayat, rentang tanggal, dan unit/ruangan</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="report-reset-btn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Reset Filter</button>
+                <button type="button" id="report-csv-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                </button>
+                <button type="button" id="report-print-btn" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak / PDF
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Jenis Riwayat</label>
+                <select id="report-type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+                  <option value="ahu">Daily Check AHU</option>
+                  <option value="chiller">Daily Check Chiller</option>
+                  <option value="roomtemp">Room Temperature</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Dari Tanggal</label>
+                <input type="date" id="report-date-from" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Sampai Tanggal</label>
+                <input type="date" id="report-date-to" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Unit / Ruangan</label>
+                <select id="report-unit" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+                  <option value="ALL">SEMUA UNIT / RUANGAN</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="print-report-area" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <h3 id="report-header-title" class="text-base font-extrabold text-slate-900">Laporan Daily Check AHU</h3>
+                <p id="report-header-meta" class="text-xs text-slate-500">Menampilkan semua data</p>
+              </div>
+              <div id="report-count-badge" class="text-xs font-extrabold text-sky-700 bg-sky-50 border border-sky-200 px-3 py-1 rounded-lg self-start sm:self-auto">0 Data</div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="data-table w-full text-xs text-center border-collapse">
+                <thead id="report-table-head" class="bg-slate-100 font-bold"></thead>
+                <tbody id="report-table-body"></tbody>
               </table>
             </div>
           </div>
@@ -1137,8 +1223,8 @@
     };
 
     const ROLE_ALLOWED_TABS = {
-      ADMIN: ['dashboard', 'ahu', 'chiller', 'roomtemp', 'users'],
-      MANAGER: ['dashboard'],
+      ADMIN: ['dashboard', 'ahu', 'chiller', 'roomtemp', 'report', 'users'],
+      MANAGER: ['dashboard', 'report'],
       CHECKER: ['ahu', 'chiller', 'roomtemp']
     };
 
@@ -1505,12 +1591,13 @@
         ahu: ['Daily Check AHU', 'Form inspeksi harian Air Handling Unit'],
         chiller: ['Daily Check Chiller', 'Form inspeksi harian unit Chiller'],
         roomtemp: ['Monitoring Room Temperature', 'Pencatatan suhu & kelembapan ruangan per sesi'],
+        report: ['Cetak Laporan', 'Filter riwayat berdasarkan tanggal & unit lalu cetak/export'],
         users: ['User Management', 'Kelola akun pengguna & integrasi webhook']
       };
       document.getElementById('page-title').textContent = meta[tab][0];
       document.getElementById('page-subtitle').textContent = meta[tab][1];
 
-      ['dashboard', 'ahu', 'chiller', 'roomtemp', 'users'].forEach((t) => {
+      ['dashboard', 'ahu', 'chiller', 'roomtemp', 'report', 'users'].forEach((t) => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
       });
 
@@ -1529,6 +1616,7 @@
 
       if (tab === 'dashboard') renderDashboard();
       if (tab === 'roomtemp') { renderRoomSelectOptions(); updateRoomLivePreview(); }
+      if (tab === 'report') { renderReportUnitOptions(); renderReportTable(); }
     }
 
     function openModuleFromDashboard(tabName) {
@@ -2001,6 +2089,117 @@
     document.getElementById('export-room-btn').addEventListener('click', () => {
       exportCSV('RoomTemp_Logs.csv', ['DATE','TIME','SAMPLING','ZONE','ROOM','TEMP_C','RH_PCT','STATUS','NOTE','CHECKER'],
         roomLogs.map((l) => [l.date, l.time, l.sampling, l.zone, l.room, l.temp, l.rh, l.status, l.note, l.checker]));
+    });
+
+    // ==================== CETAK LAPORAN ====================
+    function toInputDateKey(dateStr) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split('/');
+      if (parts.length !== 3) return '';
+      const dd = parts[0].padStart(2, '0');
+      const mm = parts[1].padStart(2, '0');
+      const yyyy = parts[2];
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function renderReportUnitOptions() {
+      const type = document.getElementById('report-type').value;
+      const sel = document.getElementById('report-unit');
+      const prev = sel.value;
+      let items = [];
+      if (type === 'ahu') {
+        items = [...new Set([...AHU_UNITS.map((u) => u.name), ...ahuLogs.map((l) => l.unit)])].filter(Boolean).sort();
+      } else if (type === 'chiller') {
+        items = [...new Set(chillerLogs.map((l) => l.unit))].filter(Boolean).sort();
+      } else {
+        items = [...new Set([...Object.keys(ROOM_CONFIG), ...roomLogs.map((l) => l.room)])].filter(Boolean).sort();
+      }
+      sel.innerHTML = `<option value="ALL">SEMUA UNIT / RUANGAN</option>` + items.map((n) => `<option value="${n}">${n}</option>`).join('');
+      if (prev && items.includes(prev)) sel.value = prev;
+    }
+
+    function getFilteredReportRows() {
+      const type = document.getElementById('report-type').value;
+      const from = document.getElementById('report-date-from').value;
+      const to = document.getElementById('report-date-to').value;
+      const unit = document.getElementById('report-unit').value;
+
+      const source = type === 'ahu' ? ahuLogs : type === 'chiller' ? chillerLogs : roomLogs;
+      return source.filter((item) => {
+        const key = toInputDateKey(item.date);
+        if (from && key && key < from) return false;
+        if (to && key && key > to) return false;
+        const itemUnit = type === 'roomtemp' ? item.room : item.unit;
+        if (unit !== 'ALL' && itemUnit !== unit) return false;
+        return true;
+      });
+    }
+
+    function renderReportTable() {
+      const type = document.getElementById('report-type').value;
+      const from = document.getElementById('report-date-from').value;
+      const to = document.getElementById('report-date-to').value;
+      const unit = document.getElementById('report-unit').value;
+      const rows = getFilteredReportRows();
+
+      const titles = {
+        ahu: 'Laporan Daily Check AHU',
+        chiller: 'Laporan Daily Check Chiller',
+        roomtemp: 'Laporan Monitoring Room Temperature'
+      };
+      document.getElementById('report-header-title').textContent = titles[type];
+      const periodText = (from || to) ? `Periode: ${from || 'Awal'} s/d ${to || 'Sekarang'}` : 'Periode: Semua Tanggal';
+      const unitText = unit === 'ALL' ? 'Unit/Ruangan: Semua' : `Unit/Ruangan: ${unit}`;
+      document.getElementById('report-header-meta').textContent = `${periodText} • ${unitText}`;
+      document.getElementById('report-count-badge').textContent = `${rows.length} Data`;
+
+      const head = document.getElementById('report-table-head');
+      const body = document.getElementById('report-table-body');
+
+      if (type === 'ahu') {
+        head.innerHTML = '<tr><th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">ZONA</th><th class="px-2 py-2">UNIT</th><th class="px-2 py-2">T.IN/OUT</th><th class="px-2 py-2">P.IN/OUT</th><th class="px-2 py-2">V / Hz</th><th class="px-2 py-2">R/S/T</th><th class="px-2 py-2">VISUAL</th><th class="px-2 py-2">CHECKER</th></tr>';
+        body.innerHTML = rows.length
+          ? rows.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.zone}</td><td class="px-2 py-2 font-bold">${l.unit}</td><td class="px-2 py-2 font-mono">${l.tempIn}/${l.tempOut}</td><td class="px-2 py-2 font-mono">${l.pressIn}/${l.pressOut}</td><td class="px-2 py-2 font-mono">${l.volt}V/${l.freq}Hz</td><td class="px-2 py-2 font-mono">${l.r}/${l.s}/${l.t}</td><td class="px-2 py-2 font-bold ${l.visualOk ? 'text-emerald-600' : 'text-red-600'}">${l.visualOk ? 'GOOD' : 'CHECK'}</td><td class="px-2 py-2">${l.checker}</td></tr>`).join('')
+          : '<tr><td colspan="10" class="py-6 text-slate-400">Tidak ada data sesuai filter.</td></tr>';
+      } else if (type === 'chiller') {
+        head.innerHTML = '<tr><th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">UNIT</th><th class="px-2 py-2">STATUS</th><th class="px-2 py-2">CHWS/CHWR</th><th class="px-2 py-2">EVAP/COND</th><th class="px-2 py-2">V / A</th><th class="px-2 py-2">RLA%</th><th class="px-2 py-2">CHECKER</th></tr>';
+        body.innerHTML = rows.length
+          ? rows.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.unit}</td><td class="px-2 py-2 font-bold">${l.status}</td><td class="px-2 py-2 font-mono">${l.chws}/${l.chwr}</td><td class="px-2 py-2 font-mono">${l.evap}/${l.cond}</td><td class="px-2 py-2 font-mono">${l.volt}V/${l.amp}A</td><td class="px-2 py-2 font-mono">${l.rla}%</td><td class="px-2 py-2">${l.checker}</td></tr>`).join('')
+          : '<tr><td colspan="9" class="py-6 text-slate-400">Tidak ada data sesuai filter.</td></tr>';
+      } else {
+        head.innerHTML = '<tr><th class="px-2 py-2">TGL</th><th class="px-2 py-2">JAM</th><th class="px-2 py-2">SAMPLING</th><th class="px-2 py-2">ZONA</th><th class="px-2 py-2">RUANGAN</th><th class="px-2 py-2">SUHU (°C)</th><th class="px-2 py-2">RH (%)</th><th class="px-2 py-2">STATUS</th><th class="px-2 py-2">CHECKER</th></tr>';
+        body.innerHTML = rows.length
+          ? rows.map((l) => `<tr><td class="px-2 py-2 font-mono">${l.date}</td><td class="px-2 py-2 font-mono">${l.time}</td><td class="px-2 py-2 font-bold">${l.sampling}</td><td class="px-2 py-2 font-bold">${l.zone}</td><td class="px-2 py-2 text-left font-semibold">${l.room}</td><td class="px-2 py-2 font-mono font-bold">${l.temp}</td><td class="px-2 py-2 font-mono">${l.rh}</td><td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'NORMAL' ? 'bg-emerald-100 text-emerald-700' : l.status === 'WARNING' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}">${l.status}</span></td><td class="px-2 py-2">${l.checker}</td></tr>`).join('')
+          : '<tr><td colspan="9" class="py-6 text-slate-400">Tidak ada data sesuai filter.</td></tr>';
+      }
+    }
+
+    document.getElementById('report-type')?.addEventListener('change', () => { renderReportUnitOptions(); renderReportTable(); });
+    document.getElementById('report-date-from')?.addEventListener('change', renderReportTable);
+    document.getElementById('report-date-to')?.addEventListener('change', renderReportTable);
+    document.getElementById('report-unit')?.addEventListener('change', renderReportTable);
+    document.getElementById('report-reset-btn')?.addEventListener('click', () => {
+      document.getElementById('report-date-from').value = '';
+      document.getElementById('report-date-to').value = '';
+      document.getElementById('report-unit').value = 'ALL';
+      renderReportTable();
+    });
+    document.getElementById('report-print-btn')?.addEventListener('click', () => {
+      window.print();
+    });
+    document.getElementById('report-csv-btn')?.addEventListener('click', () => {
+      const type = document.getElementById('report-type').value;
+      const rows = getFilteredReportRows();
+      if (type === 'ahu') {
+        exportCSV('Laporan_AHU.csv', ['DATE','TIME','ZONE','UNIT','T_IN','T_OUT','P_IN','P_OUT','VOLT','FREQ','R','S','T','REMARK','CHECKER'],
+          rows.map((l) => [l.date, l.time, l.zone, l.unit, l.tempIn, l.tempOut, l.pressIn, l.pressOut, l.volt, l.freq, l.r, l.s, l.t, l.remark, l.checker]));
+      } else if (type === 'chiller') {
+        exportCSV('Laporan_Chiller.csv', ['DATE','TIME','UNIT','STATUS','CHWS','CHWR','EVAP','COND','VOLT','AMP','RLA','REMARK','CHECKER'],
+          rows.map((l) => [l.date, l.time, l.unit, l.status, l.chws, l.chwr, l.evap, l.cond, l.volt, l.amp, l.rla, l.remark, l.checker]));
+      } else {
+        exportCSV('Laporan_RoomTemp.csv', ['DATE','TIME','SAMPLING','ZONE','ROOM','TEMP_C','RH_PCT','STATUS','NOTE','CHECKER'],
+          rows.map((l) => [l.date, l.time, l.sampling, l.zone, l.room, l.temp, l.rh, l.status, l.note, l.checker]));
+      }
     });
 
     // ==================== USER MANAGEMENT ====================
